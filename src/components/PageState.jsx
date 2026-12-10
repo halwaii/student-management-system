@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 
 export function PageState({ title, description, children, role }) {
   return <section className="page"><div className="panel p-6 sm:p-9">
-    <div role={role}><h1 className="text-2xl font-bold">{title}</h1><p className="mt-2 text-sm text-slate-600">{description}</p></div>
+    <div role={role}><h1 className="text-2xl font-bold">{title}</h1><p className="mt-2 text-sm text-[var(--muted)]">{description}</p></div>
     {children && <div className="mt-5 flex flex-wrap gap-2">{children}</div>}
   </div></section>
 }

@@ -42,7 +42,6 @@ export default function Management({ moduleKey, records, save, remove, notify })
   async function onSave(values, id) {
     const error = await save(moduleKey, values, id)
     if (error) return error
-    setDialog(null)
     if (!id) {
       setFilters({})
       updateQuery('')
@@ -54,15 +53,14 @@ export default function Management({ moduleKey, records, save, remove, notify })
   async function onDelete(id) {
     const error = await remove(moduleKey, id)
     if (error) return error
-    setDialog(null)
     notify(config.singular, 'deleted')
     return ''
   }
 
   return (
     <div className="page">
-      <header className="page-heading">
-        <div><h1>{config.title}</h1><p>{config.description}</p></div>
+      <header className="page-heading module-heading">
+        <div className="module-title"><span className="module-icon"><config.icon size={24} aria-hidden="true" /></span><div><h1>{config.title}</h1><p>{config.description}</p></div></div>
         <button type="button" className="button button-primary" onClick={() => setDialog({ type: 'add' })}><Plus size={17} /> Add {config.singular}</button>
       </header>
 
@@ -85,15 +83,18 @@ export default function Management({ moduleKey, records, save, remove, notify })
         </div>
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Scrollable records table">
           <table>
-            <thead><tr>{config.columns.map((field) => <th scope="col" key={field.key}>{field.heading ?? field.label}</th>)}<th scope="col" className="actions-column">Actions</th></tr></thead>
+            <thead><tr>{config.columns.map((field) => <th scope="col" key={field.key}>{field.heading ?? field.label}</th>)}<th scope="col">Actions</th></tr></thead>
             <tbody>
               {visible.map((row) => (
                 <tr key={row.id}>
                   {config.columns.map((field, index) => {
                     const value = cellText(field, row[field.key], records)
                     return <td className={index === 0 || field.initials ? 'strong-cell' : ''} key={field.key}>
-                      {field.initials ? <span className="table-person"><span className="initials">{initials(value)}</span>{value}</span>
-                        : ['status', 'availability'].includes(field.key) ? <Badge value={value} /> : value}
+                      {field.initials ? <span className="table-person"><span className="initials" aria-hidden="true">{initials(value)}</span>{value}</span>
+                        : ['status', 'availability'].includes(field.key) ? <Badge value={value} />
+                        : field.key === 'departmentId' ? <Badge value={value} tone="department" />
+                        : field.money ? <span className={'money-cell' + (field.key === 'pending' && row.pending > 0 ? ' money-outstanding' : '')}>{value}</span>
+                        : value}
                     </td>
                   })}
                   <td><div className="row-actions">

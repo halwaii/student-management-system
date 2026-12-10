@@ -1,24 +1,27 @@
 import { Link } from 'react-router-dom'
 import {
-  ArrowRight, BookOpen, Building2, CalendarDays, ClipboardCheck, GraduationCap, ReceiptIndianRupee, UsersRound,
+  ArrowRight, ArrowUpRight, BookOpen, Building2, CalendarDays, ClipboardCheck, GraduationCap, ReceiptIndianRupee, UsersRound,
 } from 'lucide-react'
 import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
 import Badge from '../components/Badge'
 import { dashboardData, formatDate, formatMoney, initials, recordLabel } from '../utils/records'
 
-const axisStyle = { fontSize: 11, fill: '#68748a' }
-const tooltipStyle = { border: '1px solid #e7e9f0', borderRadius: 10, fontSize: 12 }
+const axisStyle = { fontSize: 12, fill: 'var(--muted)' }
+const chartGreen = 'var(--chart-primary)'
+const chartGreenSecondary = 'var(--chart-secondary)'
+const tooltipStyle = { background: 'var(--elevated)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 12, fontSize: 12, padding: '8px 12px', boxShadow: 'var(--shadow-raised)' }
+const chartMotion = { isAnimationActive: 'auto', animationDuration: 220, animationEasing: 'ease-out' }
 
-function MetricCard({ title, value, caption, icon: Icon, tone }) {
+function MetricCard({ title, value, caption, icon: Icon, tone, to }) {
   return (
-    <article className="panel metric-card">
-      <span className={'metric-icon metric-' + tone}><Icon size={19} strokeWidth={1.85} /></span>
+    <Link to={to} className={'panel metric-card metric-' + tone}>
+      <span className="metric-top"><span className="metric-icon"><Icon size={20} strokeWidth={1.85} aria-hidden="true" /></span><ArrowUpRight className="metric-arrow" size={15} aria-hidden="true" /></span>
       <span className="metric-label">{title}</span>
       <strong>{value}</strong>
       <small>{caption}</small>
-    </article>
+    </Link>
   )
 }
 
@@ -51,12 +54,12 @@ export default function Dashboard({ records }) {
   const monthName = new Intl.DateTimeFormat('en-IN', { month: 'short' })
   const { months, weeks, attendance, pendingFees, admissions, exams } = dashboardData(records, today)
   const metrics = [
-    { title: 'Total students', value: records.students.length, caption: 'Student records', icon: GraduationCap, tone: 'indigo' },
-    { title: 'Total faculty', value: records.faculty.length, caption: 'Teaching staff', icon: UsersRound, tone: 'blue' },
-    { title: 'Total departments', value: records.departments.length, caption: 'Academic departments', icon: Building2, tone: 'violet' },
-    { title: 'Total courses', value: records.courses.length, caption: 'Undergraduate programmes', icon: BookOpen, tone: 'teal' },
-    { title: 'Attendance rate', value: attendance, caption: 'Across recorded classes', icon: ClipboardCheck, tone: 'green' },
-    { title: 'Pending fees', value: formatMoney(pendingFees), caption: 'Outstanding balance', icon: ReceiptIndianRupee, tone: 'amber' },
+    { title: 'Total students', value: records.students.length, caption: 'Student records', icon: GraduationCap, tone: 'indigo', to: '/students' },
+    { title: 'Total faculty', value: records.faculty.length, caption: 'Teaching staff', icon: UsersRound, tone: 'blue', to: '/faculty' },
+    { title: 'Total departments', value: records.departments.length, caption: 'Academic departments', icon: Building2, tone: 'violet', to: '/departments' },
+    { title: 'Total courses', value: records.courses.length, caption: 'Undergraduate programmes', icon: BookOpen, tone: 'teal', to: '/courses' },
+    { title: 'Attendance rate', value: attendance, caption: 'Across recorded classes', icon: ClipboardCheck, tone: 'green', to: '/attendance' },
+    { title: 'Pending fees', value: formatMoney(pendingFees), caption: 'Outstanding balance', icon: ReceiptIndianRupee, tone: 'amber', to: '/fees' },
   ]
 
   return (
@@ -76,25 +79,25 @@ export default function Dashboard({ records }) {
       <div className="dashboard-grid">
         <ChartPanel title="Student enrollment" description="Monthly enrollments over the last six months"
           legend={<span className="chart-legend"><i />Enrollments</span>}>
-          <AreaChart data={months} margin={{ top: 12, right: 15, left: -10, bottom: 0 }}>
-            <CartesianGrid vertical={false} stroke="#e9ecf3" strokeDasharray="4 4" />
+          <AreaChart data={months} margin={{ top: 12, right: 15, left: 0, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="4 4" />
             <XAxis dataKey="name" tick={axisStyle} tickLine={false} axisLine={false} tickMargin={10} />
-            <YAxis tick={axisStyle} allowDecimals={false} tickLine={false} axisLine={false} tickMargin={7} />
-            <Tooltip contentStyle={tooltipStyle} />
-            <Area type="monotone" dataKey="Students" stroke="#5849d8" fill="#efedff" strokeWidth={2.6}
-              dot={{ r: 3.5, fill: '#5849d8', stroke: '#fff', strokeWidth: 1.5 }} activeDot={{ r: 5 }} />
+            <YAxis width={34} tick={axisStyle} allowDecimals={false} tickLine={false} axisLine={false} tickMargin={7} />
+            <Tooltip contentStyle={tooltipStyle} labelStyle={{ color: 'var(--text)' }} />
+            <Area {...chartMotion} type="monotone" dataKey="Students" name="Enrollments" stroke={chartGreen} fill={chartGreen} fillOpacity={0.14} strokeWidth={3}
+              dot={{ r: 3.5, fill: chartGreen, stroke: 'var(--surface)', strokeWidth: 1.5 }} activeDot={{ r: 5 }} />
           </AreaChart>
         </ChartPanel>
         <ChartPanel title="Attendance overview" description="Weekly attendance records over the last four weeks"
           legend={<span className="chart-legend"><i />Present<i className="legend-absent" />Absent</span>}>
-          <BarChart data={weeks} margin={{ top: 12, right: 10, left: -10, bottom: 0 }} barCategoryGap="28%">
-            <CartesianGrid vertical={false} stroke="#e9ecf3" strokeDasharray="4 4" />
+          <LineChart data={weeks} margin={{ top: 12, right: 14, left: 0, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="4 4" />
             <XAxis dataKey="name" tick={axisStyle} tickLine={false} axisLine={false} tickMargin={10} />
-            <YAxis tick={axisStyle} allowDecimals={false} tickLine={false} axisLine={false} tickMargin={7} />
-            <Tooltip contentStyle={tooltipStyle} cursor={{ fill: '#f5f4fb' }} />
-            <Bar dataKey="Present" fill="#6556e5" radius={[4, 4, 0, 0]} maxBarSize={34} />
-            <Bar dataKey="Absent" fill="#c7c0fb" radius={[4, 4, 0, 0]} maxBarSize={34} />
-          </BarChart>
+            <YAxis width={34} tick={axisStyle} allowDecimals={false} tickLine={false} axisLine={false} tickMargin={7} />
+            <Tooltip contentStyle={tooltipStyle} labelStyle={{ color: 'var(--text)' }} cursor={{ stroke: 'var(--chart-secondary)', strokeDasharray: '4 4' }} />
+            <Line {...chartMotion} type="monotone" dataKey="Present" stroke={chartGreen} strokeWidth={3} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+            <Line {...chartMotion} type="monotone" dataKey="Absent" stroke={chartGreenSecondary} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} />
+          </LineChart>
         </ChartPanel>
       </div>
 
@@ -108,9 +111,9 @@ export default function Dashboard({ records }) {
                 {admissions.map((student) => (
                   <tr key={student.id}>
                     <td><Link to={'/students?q=' + encodeURIComponent(student.studentId)} className="table-person dashboard-person">
-                      <span className="initials">{initials(student.name)}</span><span><strong>{student.name}</strong><small>{student.studentId}</small></span>
+                      <span className="initials" aria-hidden="true">{initials(student.name)}</span><span><strong>{student.name}</strong><small>{student.studentId}</small></span>
                     </Link></td>
-                    <td>{recordLabel(records, 'departments', student.departmentId)}</td>
+                    <td><Badge value={recordLabel(records, 'departments', student.departmentId)} tone="department" /></td>
                     <td><Badge value={student.status} /></td>
                   </tr>
                 ))}

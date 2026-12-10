@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { TriangleAlert, X } from 'lucide-react'
+import { CircleAlert, Pencil, Plus, Trash2, TriangleAlert, X } from 'lucide-react'
 import { dateKey, planDeletion } from '../utils/records'
 
-function Dialog({ title, description, onClose, children }) {
+function Dialog({ title, description, onClose, icon: Icon, danger = false, pending = false, children }) {
   const ref = useRef(null)
+  const [closing, setClosing] = useState(false)
+
+  function dismiss() {
+    if (!pending) finish()
+  }
+
+  function finish() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) onClose()
+    else setClosing(true)
+  }
 
   useEffect(() => {
     const dialog = ref.current
@@ -12,18 +22,24 @@ function Dialog({ title, description, onClose, children }) {
   }, [])
 
   return (
-    <dialog ref={ref} className="modal" aria-labelledby="dialog-title" aria-describedby="dialog-description"
-      onCancel={(event) => { event.preventDefault(); onClose() }}
-      onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
+    <dialog ref={ref} className={'modal' + (danger ? ' modal-danger' : '') + (closing ? ' modal-closing' : '')} aria-busy={pending || undefined} aria-labelledby="dialog-title" aria-describedby="dialog-description"
+      onCancel={(event) => { event.preventDefault(); dismiss() }}
+      onAnimationEnd={(event) => { if (closing && event.target === ref.current && event.animationName === 'modal-exit') onClose() }}
+      onClick={(event) => { if (event.target === event.currentTarget) dismiss() }}>
       <div className="modal-inner">
         <header className="modal-header">
-          <div><h2 id="dialog-title">{title}</h2><p id="dialog-description">{description}</p></div>
-          <button type="button" className="icon-button" aria-label="Close dialog" onClick={onClose}><X size={20} /></button>
+          <span className="modal-icon"><Icon size={21} aria-hidden="true" /></span>
+          <div className="modal-title"><h2 id="dialog-title">{title}</h2><p id="dialog-description">{description}</p></div>
+          <button type="button" className="icon-button" aria-label="Close dialog" disabled={pending || closing} onClick={dismiss}><X size={20} /></button>
         </header>
-        {children}
+        {children({ dismiss, finish, closing })}
       </div>
     </dialog>
   )
+}
+
+function FormError({ message }) {
+  return message && <p className="form-error" role="alert"><CircleAlert size={16} aria-hidden="true" />{message}</p>
 }
 
 export function RecordDialog({ config, records, record, onClose, onSave }) {
@@ -34,20 +50,22 @@ export function RecordDialog({ config, records, record, onClose, onSave }) {
   const [pending, setPending] = useState(false)
   const action = record ? 'Edit' : 'Add'
 
-  async function submit(event) {
+  async function submit(event, finish) {
     event.preventDefault()
     const values = Object.fromEntries(config.fields.map(({ key, type }) => [
       key, type === 'number' ? Number(draft[key]) : String(draft[key]).trim(),
     ]))
     if (pending) return
     setPending(true)
-    setError(await onSave(values, record?.id))
+    const failure = await onSave(values, record?.id)
+    if (failure) setError(failure)
+    else finish()
     setPending(false)
   }
 
   return (
-    <Dialog title={action + ' ' + config.singular} description={record ? 'Update the existing record.' : 'Enter the details for the new record.'} onClose={pending ? () => {} : onClose}>
-      <form onSubmit={submit}>
+    <Dialog icon={record ? Pencil : Plus} pending={pending} title={action + ' ' + config.singular} description={record ? 'Update the existing record.' : 'Enter the details for the new record.'} onClose={onClose}>
+      {({ dismiss, finish, closing }) => <form onSubmit={(event) => submit(event, finish)}>
         <div className="form-fields">
           {config.fields.map((field) => {
             const options = field.source
@@ -75,12 +93,12 @@ export function RecordDialog({ config, records, record, onClose, onSave }) {
             )
           })}
         </div>
-        {error && <p className="form-error" role="alert">{error}</p>}
+        <FormError message={error} />
         <div className="modal-actions">
-          <button type="button" className="button button-secondary" disabled={pending} onClick={onClose}>Cancel</button>
-          <button type="submit" disabled={pending} className="button button-primary">{pending ? 'Saving?' : record ? 'Save changes' : 'Add ' + config.singular}</button>
+          <button type="button" className="button button-secondary" disabled={pending || closing} onClick={dismiss}>Cancel</button>
+          <button type="submit" disabled={pending || closing} className="button button-primary">{pending ? 'Saving?' : record ? 'Save changes' : 'Add ' + config.singular}</button>
         </div>
-      </form>
+      </form>}
     </Dialog>
   )
 }
@@ -92,7 +110,8 @@ export function DeleteDialog({ moduleKey, config, records, record, onClose, onDe
   const label = record.name ? '?' + record.name + '?' : 'this ' + config.singular
 
   return (
-    <Dialog title={'Delete ' + config.singular + '?'} description={'You are about to delete ' + label + '.'} onClose={pending ? () => {} : onClose}>
+    <Dialog icon={Trash2} danger pending={pending} title={'Delete ' + config.singular + '?'} description={'You are about to delete ' + label + '.'} onClose={onClose}>
+      {({ dismiss, finish, closing }) => <>
       <div className="delete-details">
         <TriangleAlert size={20} />
         <div>
@@ -101,15 +120,18 @@ export function DeleteDialog({ moduleKey, config, records, record, onClose, onDe
           {releasedCount > 0 && <p>{releasedCount} library {releasedCount === 1 ? 'loan will' : 'loans will'} be cleared.</p>}
         </div>
       </div>
-      {error && <p className="form-error" role="alert">{error}</p>}
+      <FormError message={error} />
       <div className="modal-actions">
-        <button type="button" className="button button-secondary" disabled={pending} onClick={onClose}>Cancel</button>
-        <button type="button" className="button button-danger" disabled={pending} onClick={async () => {
+        <button type="button" className="button button-secondary" disabled={pending || closing} onClick={dismiss}>Cancel</button>
+        <button type="button" className="button button-danger" disabled={pending || closing} onClick={async () => {
           setPending(true)
-          setError(await onDelete(record.id))
+          const failure = await onDelete(record.id)
+          if (failure) setError(failure)
+          else finish()
           setPending(false)
         }}>{pending ? 'Deleting?' : 'Delete ' + config.singular}</button>
       </div>
+      </>}
     </Dialog>
   )
 }
