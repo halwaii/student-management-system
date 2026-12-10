@@ -1,21 +1,71 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Filter, Pencil, Plus, Search, SearchX, Trash2, X } from 'lucide-react'
+import { ArrowLeftRight, ChevronLeft, ChevronRight, Filter, Pencil, Plus, Search, SearchX, Trash2, X } from 'lucide-react'
+import AnimatedNumber from '../components/AnimatedNumber'
 import Badge from '../components/Badge'
 import { DeleteDialog, RecordDialog } from '../components/Dialogs'
 import { modules } from '../data/modules'
-import { cellText, initials } from '../utils/records'
+import { moduleInsights } from '../data/moduleInsights'
+import { cellText, dateKey, initials } from '../utils/records'
 
 const pageSize = 10
+const recordTitles = { attendance: 'Attendance records', enrollment: 'All enrollments', fees: 'Fee records', library: 'Book catalogue' }
+
+function RecordTable({ children, label }) {
+  const ref = useRef(null)
+  const [overflow, setOverflow] = useState(false)
+
+  useEffect(() => {
+    const element = ref.current
+    const measure = () => setOverflow(element.scrollWidth > element.clientWidth + 1)
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    observer.observe(element.firstElementChild)
+    measure()
+    return () => observer.disconnect()
+  }, [])
+
+  return <>
+    {overflow && <p className="table-overflow-hint" id="table-overflow-hint"><ArrowLeftRight size={14} aria-hidden="true" /> Scroll sideways for more columns</p>}
+    <div ref={ref} className="table-scroll" tabIndex={0} role="region" aria-label={label} aria-describedby={overflow ? 'table-overflow-hint' : undefined}>{children}</div>
+  </>
+}
+
+function Pagination({ current, pages, onChange }) {
+  const middle = Math.min(Math.max(current, 2), pages - 1)
+  const numbers = pages <= 3 ? Array.from({ length: pages }, (_, index) => index + 1) : [1, middle, pages]
+
+  return <nav className="pagination" aria-label="Records pagination">
+    <button type="button" className="icon-button" aria-label="Previous page" disabled={current === 1} onClick={() => onChange(current - 1)}><ChevronLeft size={17} /></button>
+    {numbers.map((number, index) => <span key={number} className="pagination-step">
+      {index > 0 && number - numbers[index - 1] > 1 && <span aria-hidden="true">…</span>}
+      <button type="button" className="icon-button" aria-label={'Page ' + number} aria-current={current === number ? 'page' : undefined} onClick={() => onChange(number)}>{number}</button>
+    </span>)}
+    <button type="button" className="icon-button" aria-label="Next page" disabled={current === pages} onClick={() => onChange(current + 1)}><ChevronRight size={17} /></button>
+  </nav>
+}
+
+function RecordCell({ field, row, records, scheduled }) {
+  const value = cellText(field, row[field.key], records)
+  if (field.initials || field.source === 'students') return <span className="table-person">{value !== '—' && <span className="initials" aria-hidden="true">{initials(value)}</span>}{value}</span>
+  if (['status', 'availability'].includes(field.key)) return <Badge value={value} />
+  if (['departmentId', 'courseId', 'category'].includes(field.key)) return <Badge value={value} tone="category" categoryIndex={records[field.source]?.findIndex(({ id }) => id === row[field.key])} />
+  if (scheduled && field.key === 'date') return <span className="exam-table-date">{value} <Badge value="Scheduled" /></span>
+  if (field.money) return <span className={'money-cell' + (field.key === 'pending' && row.pending > 0 ? ' money-outstanding' : '')}>{value}</span>
+  return value
+}
 
 export default function Management({ moduleKey, records, save, remove, notify }) {
   const config = modules[moduleKey]
   const rows = records[moduleKey]
+  const [tone, family, summarize] = moduleInsights[moduleKey]
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
   const [filters, setFilters] = useState({})
   const [page, setPage] = useState(1)
   const [dialog, setDialog] = useState(null)
+  const addButton = useRef(null)
+  const dialogOrigin = useRef(null)
 
   const filterOptions = config.filters.map((key) => {
     const field = config.columns.find((column) => column.key === key)
@@ -33,6 +83,21 @@ export default function Management({ moduleKey, records, save, remove, notify })
   const offset = (currentPage - 1) * pageSize
   const visible = matches.slice(offset, offset + pageSize)
   const filtered = Boolean(query) || Object.values(filters).some(Boolean)
+  const today = dateKey()
+
+  function openDialog(event, next) {
+    dialogOrigin.current = event.currentTarget
+    setDialog(next)
+  }
+
+  function closeDialog() {
+    setDialog(null)
+    requestAnimationFrame(() => {
+      const origin = dialogOrigin.current
+      const target = origin?.isConnected ? origin : addButton.current
+      target?.focus()
+    })
+  }
 
   function updateQuery(value) {
     setParams(value ? { q: value } : {}, { replace: true })
@@ -46,78 +111,62 @@ export default function Management({ moduleKey, records, save, remove, notify })
       setFilters({})
       updateQuery('')
     }
-    notify(config.singular, id ? 'updated' : 'added')
+    notify(id ? 'Changes saved.' : 'New ' + config.singular + ' added.')
     return ''
   }
 
   async function onDelete(id) {
     const error = await remove(moduleKey, id)
     if (error) return error
-    notify(config.singular, 'deleted')
+    notify(config.singular[0].toUpperCase() + config.singular.slice(1) + ' deleted.')
     return ''
   }
 
-  return (
-    <div className="page">
-      <header className="page-heading module-heading">
-        <div className="module-title"><span className="module-icon"><config.icon size={24} aria-hidden="true" /></span><div><h1>{config.title}</h1><p>{config.description}</p></div></div>
-        <button type="button" className="button button-primary" onClick={() => setDialog({ type: 'add' })}><Plus size={17} /> Add {config.singular}</button>
-      </header>
-
-      <section className="panel table-panel" aria-label={config.title + ' records'}>
-        <div className="table-heading"><h2>All {config.title.toLowerCase()}</h2><span className="count-pill">{rows.length} {rows.length === 1 ? 'record' : 'records'}</span></div>
-        <div className="table-toolbar">
-          <label className="table-search"><Search size={17} /><input aria-label={'Search ' + config.title.toLowerCase()} placeholder={'Search ' + config.title.toLowerCase() + '?'}
-            value={query} onChange={(event) => updateQuery(event.target.value)} /></label>
-          <div className="table-filters">
-            <Filter size={16} className="filter-icon" aria-hidden="true" />
-            {filterOptions.map(({ field, options }) => (
-              <select key={field.key} aria-label={'Filter by ' + field.label.toLowerCase()} value={filters[field.key] ?? ''}
-                onChange={(event) => { setFilters({ ...filters, [field.key]: event.target.value }); setPage(1) }}>
-                <option value="">{field.heading ?? field.label}</option>
-                {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
-            ))}
-            {filtered && <button className="text-button clear-filter" type="button" onClick={() => { setFilters({}); updateQuery('') }}><X size={14} /> Clear</button>}
-          </div>
+  return <div className={'page management-page metric-' + tone} data-family={family}>
+    <header className="page-heading module-heading blueprint">
+      <div className="module-title"><span className="module-icon"><config.icon size={26} aria-hidden="true" /></span><div><h1>{config.title}</h1><p>{config.description}</p></div></div>
+      <button ref={addButton} type="button" className="button button-primary" onClick={(event) => openDialog(event, { type: 'add' })}><Plus size={17} /> Add {config.singular}</button>
+    </header>
+    <dl className="module-stats" aria-label={config.title + ' summary'}>
+      {summarize(rows, records).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{typeof value === 'number' ? <AnimatedNumber value={value} /> : value}</dd></div>)}
+    </dl>
+    <section className="panel table-panel" aria-label={config.title + ' records'}>
+      <div className="table-heading"><h2>{recordTitles[moduleKey] ?? 'All ' + config.title.toLowerCase()}</h2><span className="count-pill">{rows.length}</span></div>
+      <div className="table-toolbar">
+        <label className="table-search"><Search size={17} /><input aria-label={'Search ' + config.title.toLowerCase()} placeholder={'Search ' + config.title.toLowerCase() + '…'}
+          value={query} onChange={(event) => updateQuery(event.target.value)} /></label>
+        <div className="table-filters"><Filter size={16} className="filter-icon" aria-hidden="true" />
+          {filterOptions.map(({ field, options }) => <select key={field.key} aria-label={'Filter by ' + field.label.toLowerCase()} value={filters[field.key] ?? ''}
+            onChange={(event) => { setFilters({ ...filters, [field.key]: event.target.value }); setPage(1) }}>
+            <option value="">{field.heading ?? field.label}</option>
+            {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>)}
+          {filtered && <button className="text-button clear-filter" type="button" onClick={() => { setFilters({}); updateQuery('') }}><X size={14} /> Clear</button>}
         </div>
-        <div className="table-scroll" tabIndex={0} role="region" aria-label="Scrollable records table">
-          <table>
-            <thead><tr>{config.columns.map((field) => <th scope="col" key={field.key}>{field.heading ?? field.label}</th>)}<th scope="col">Actions</th></tr></thead>
-            <tbody>
-              {visible.map((row) => (
-                <tr key={row.id}>
-                  {config.columns.map((field, index) => {
-                    const value = cellText(field, row[field.key], records)
-                    return <td className={index === 0 || field.initials ? 'strong-cell' : ''} key={field.key}>
-                      {field.initials ? <span className="table-person"><span className="initials" aria-hidden="true">{initials(value)}</span>{value}</span>
-                        : ['status', 'availability'].includes(field.key) ? <Badge value={value} />
-                        : field.key === 'departmentId' ? <Badge value={value} tone="department" />
-                        : field.money ? <span className={'money-cell' + (field.key === 'pending' && row.pending > 0 ? ' money-outstanding' : '')}>{value}</span>
-                        : value}
-                    </td>
-                  })}
-                  <td><div className="row-actions">
-                    <button className="icon-button" type="button" title="Edit record" aria-label={'Edit ' + (row.name ?? config.singular)} onClick={() => setDialog({ type: 'edit', record: row })}><Pencil size={16} /></button>
-                    <button className="icon-button delete-button" type="button" title="Delete record" aria-label={'Delete ' + (row.name ?? config.singular)} onClick={() => setDialog({ type: 'delete', record: row })}><Trash2 size={16} /></button>
-                  </div></td>
-                </tr>
-              ))}
-              {!visible.length && <tr><td colSpan={config.columns.length + 1}><div className="empty-state"><SearchX size={27} /><strong>{filtered ? 'No matching records' : 'No records yet'}</strong><p>{filtered ? 'Try another search or clear your filters.' : 'Use the add button to create your first record.'}</p></div></td></tr>}
-            </tbody>
-          </table>
-        </div>
-        <footer className="table-footer">
-          <p>{matches.length ? 'Showing ' + (offset + 1) + '?' + (offset + visible.length) + ' of ' + matches.length : 'Showing 0 records'}</p>
-          <div className="pagination">
-            <button type="button" className="icon-button" aria-label="Previous page" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={18} /></button>
-            <span>Page {currentPage} of {pages}</span>
-            <button type="button" className="icon-button" aria-label="Next page" disabled={currentPage === pages} onClick={() => setPage(currentPage + 1)}><ChevronRight size={18} /></button>
-          </div>
-        </footer>
-      </section>
-      {dialog?.type === 'delete' && <DeleteDialog moduleKey={moduleKey} config={config} records={records} record={dialog.record} onClose={() => setDialog(null)} onDelete={onDelete} />}
-      {dialog && dialog.type !== 'delete' && <RecordDialog config={config} records={records} record={dialog.record} onClose={() => setDialog(null)} onSave={onSave} />}
-    </div>
-  )
+      </div>
+      <RecordTable label={config.title + ' table'}>
+        <table>
+          <thead><tr>{config.columns.map((field) => <th scope="col" key={field.key}>{field.heading ?? field.label}</th>)}<th scope="col">Actions</th></tr></thead>
+          <tbody>
+            {visible.map((row) => <tr key={row.id}>
+              {config.columns.map((field, index) => <td data-column={field.key} className={index === 0 || field.initials ? 'strong-cell' : ''} key={field.key}>
+                <RecordCell field={field} row={row} records={records} scheduled={moduleKey === 'examinations' && row.date >= today} />
+              </td>)}
+              <td><div className="row-actions">
+                <button className="icon-button" type="button" title="Edit record" aria-label={'Edit ' + (row.name ?? config.singular)} onClick={(event) => openDialog(event, { type: 'edit', record: row })}><Pencil size={16} /></button>
+                <button className="icon-button delete-button" type="button" title="Delete record" aria-label={'Delete ' + (row.name ?? config.singular)} onClick={(event) => openDialog(event, { type: 'delete', record: row })}><Trash2 size={16} /></button>
+              </div></td>
+            </tr>)}
+            {!visible.length && <tr><td colSpan={config.columns.length + 1}><div className="empty-state"><SearchX size={27} /><strong>{filtered ? 'No matching records' : 'No records yet'}</strong><p>{filtered ? 'Try another search or clear your filters.' : 'Use the add button to create your first record.'}</p></div></td></tr>}
+          </tbody>
+        </table>
+      </RecordTable>
+      <footer className="table-footer">
+        <p role="status">{matches.length ? 'Showing ' + (offset + 1) + '–' + (offset + visible.length) + ' of ' + matches.length : 'Showing 0 records'}</p>
+        <Pagination current={currentPage} pages={pages} onChange={setPage} />
+      </footer>
+    </section>
+    {dialog?.type === 'delete' && <DeleteDialog moduleKey={moduleKey} config={config} records={records} record={dialog.record} onClose={closeDialog} onDelete={onDelete} />}
+    {dialog && dialog.type !== 'delete' && <RecordDialog config={config} records={records} record={dialog.record} onClose={closeDialog} onSave={onSave} />}
+  </div>
 }

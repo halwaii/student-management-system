@@ -14,7 +14,7 @@ const module = (title, singular, icon, description, fields, filters, columns) =>
   title, singular, icon, description, fields, filters, columns: columns ?? fields,
 })
 
-export const dashboardLink = { key: 'dashboard', title: 'Overview', icon: LayoutDashboard, path: '/' }
+export const dashboardLink = { key: 'dashboard', title: 'Overview', icon: LayoutDashboard, path: '/dashboard' }
 
 export const modules = {
   students: module('Students', 'student', GraduationCap, 'Manage student profiles, admissions, and academic status.', [

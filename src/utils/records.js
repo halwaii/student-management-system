@@ -39,8 +39,8 @@ export function recordLabel(records, source, id) {
 }
 
 export function cellText(field, value, records) {
-  if (value === '' || value == null) return '?'
-  if (field.source) return recordLabel(records, field.source, value) || '?'
+  if (value === '' || value == null) return '—'
+  if (field.source) return recordLabel(records, field.source, value) || '—'
   if (field.money) return formatMoney(value)
   if (field.type === 'date') return formatDate(value)
   if (field.unit) return value + ' ' + field.unit
@@ -121,7 +121,7 @@ export function dashboardData(records, now = new Date()) {
   return {
     months,
     weeks,
-    attendance: records.attendance.length ? (100 * present / records.attendance.length).toFixed(1) + '%' : '?',
+    attendance: records.attendance.length ? (100 * present / records.attendance.length).toFixed(1) + '%' : '—',
     pendingFees: records.fees.reduce((total, row) => total + row.pending, 0),
     admissions: [...records.students].sort((a, b) => b.admissionDate.localeCompare(a.admissionDate)).slice(0, 4),
     exams: upcomingExams(records, dateKey(now)).slice(0, 4),

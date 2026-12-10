@@ -18,6 +18,7 @@ function Dialog({ title, description, onClose, icon: Icon, danger = false, pendi
   useEffect(() => {
     const dialog = ref.current
     dialog.showModal()
+    dialog.querySelector('[data-autofocus]')?.focus()
     return () => dialog.close()
   }, [])
 
@@ -47,19 +48,27 @@ export function RecordDialog({ config, records, record, onClose, onSave }) {
     field.key, record?.[field.key] ?? (field.type === 'date' ? dateKey() : ''),
   ])))
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
   const [pending, setPending] = useState(false)
   const action = record ? 'Edit' : 'Add'
 
   async function submit(event, finish) {
     event.preventDefault()
+    const form = event.currentTarget
     const values = Object.fromEntries(config.fields.map(({ key, type }) => [
       key, type === 'number' ? Number(draft[key]) : String(draft[key]).trim(),
     ]))
     if (pending) return
     setPending(true)
     const failure = await onSave(values, record?.id)
-    if (failure) setError(failure)
-    else finish()
+    if (failure) {
+      const invalid = failure === 'Paid amount cannot exceed total fees.' ? 'paid'
+        : config.fields.find(({ label }) => failure === label + ' already exists.' || failure === 'Enter a value for ' + label.toLowerCase() + '.')?.key
+      if (invalid) {
+        setFieldErrors({ [invalid]: failure })
+        form.elements.namedItem(invalid)?.focus()
+      } else setError(failure)
+    } else finish()
     setPending(false)
   }
 
@@ -67,14 +76,25 @@ export function RecordDialog({ config, records, record, onClose, onSave }) {
     <Dialog icon={record ? Pencil : Plus} pending={pending} title={action + ' ' + config.singular} description={record ? 'Update the existing record.' : 'Enter the details for the new record.'} onClose={onClose}>
       {({ dismiss, finish, closing }) => <form onSubmit={(event) => submit(event, finish)}>
         <div className="form-fields">
-          {config.fields.map((field) => {
+          {config.fields.map((field, index) => {
             const options = field.source
-              ? records[field.source].map((row) => ({ value: row.id, label: field.source === 'students' ? row.name + ' ? ' + row.studentId : row.name }))
+              ? records[field.source].map((row) => ({ value: row.id, label: field.source === 'students' ? row.name + ' · ' + row.studentId : row.name }))
               : field.choices?.map((item) => ({ value: item, label: item }))
             const inputProps = {
               name: field.key, id: 'form-' + field.key, value: draft[field.key],
               required: !field.optional,
-              onChange: (event) => { setDraft({ ...draft, [field.key]: event.target.value }); setError('') },
+              'data-autofocus': index === 0 ? '' : undefined,
+              'aria-invalid': fieldErrors[field.key] ? true : undefined,
+              'aria-describedby': fieldErrors[field.key] ? 'error-' + field.key : undefined,
+              onInvalid: (event) => {
+                const message = event.currentTarget.validationMessage
+                setFieldErrors((errors) => ({ ...errors, [field.key]: message }))
+              },
+              onChange: (event) => {
+                setDraft({ ...draft, [field.key]: event.target.value })
+                setFieldErrors((errors) => ({ ...errors, [field.key]: '', ...(field.key === 'total' ? { paid: '' } : {}) }))
+                setError('')
+              },
             }
             return (
               <div className={field.type === 'textarea' ? 'form-field full-width' : 'form-field'} key={field.key}>
@@ -89,6 +109,7 @@ export function RecordDialog({ config, records, record, onClose, onSave }) {
                     placeholder={field.example} maxLength={field.type === 'tel' ? 18 : 120}
                     pattern={field.type === 'tel' ? '[+]?[0-9][0-9 .\\-]{6,16}[0-9]' : undefined} />
                 )}
+                {fieldErrors[field.key] && <small className="field-error" id={'error-' + field.key} role="alert">{fieldErrors[field.key]}</small>}
               </div>
             )
           })}
@@ -96,7 +117,7 @@ export function RecordDialog({ config, records, record, onClose, onSave }) {
         <FormError message={error} />
         <div className="modal-actions">
           <button type="button" className="button button-secondary" disabled={pending || closing} onClick={dismiss}>Cancel</button>
-          <button type="submit" disabled={pending || closing} className="button button-primary">{pending ? 'Saving?' : record ? 'Save changes' : 'Add ' + config.singular}</button>
+          <button type="submit" disabled={pending || closing} className="button button-primary">{pending ? 'Saving…' : record ? 'Save changes' : 'Add ' + config.singular}</button>
         </div>
       </form>}
     </Dialog>
@@ -107,7 +128,7 @@ export function DeleteDialog({ moduleKey, config, records, record, onClose, onDe
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const { linkedCount, releasedCount } = planDeletion(records, moduleKey, record.id)
-  const label = record.name ? '?' + record.name + '?' : 'this ' + config.singular
+  const label = record.name ? '“' + record.name + '”' : 'this ' + config.singular
 
   return (
     <Dialog icon={Trash2} danger pending={pending} title={'Delete ' + config.singular + '?'} description={'You are about to delete ' + label + '.'} onClose={onClose}>
@@ -122,14 +143,14 @@ export function DeleteDialog({ moduleKey, config, records, record, onClose, onDe
       </div>
       <FormError message={error} />
       <div className="modal-actions">
-        <button type="button" className="button button-secondary" disabled={pending || closing} onClick={dismiss}>Cancel</button>
+        <button data-autofocus type="button" className="button button-secondary" disabled={pending || closing} onClick={dismiss}>Cancel</button>
         <button type="button" className="button button-danger" disabled={pending || closing} onClick={async () => {
           setPending(true)
           const failure = await onDelete(record.id)
           if (failure) setError(failure)
           else finish()
           setPending(false)
-        }}>{pending ? 'Deleting?' : 'Delete ' + config.singular}</button>
+        }}>{pending ? 'Deleting…' : 'Delete ' + config.singular}</button>
       </div>
       </>}
     </Dialog>

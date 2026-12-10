@@ -10,8 +10,8 @@ export function PageState({ title, description, children, role }) {
 
 export function NotFound() {
   const navigate = useNavigate()
-  return <PageState title="404 ? Page not found" description="This page may have moved, or the address may be incorrect.">
-    <Link className="button button-primary" to="/">Return to dashboard</Link>
+  return <PageState title="Page not found" description="This page may have moved, or the address may be incorrect.">
+    <Link className="button button-primary" to="/dashboard">Return to dashboard</Link>
     <button type="button" className="button button-secondary" onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/')}>Go back</button>
   </PageState>
 }

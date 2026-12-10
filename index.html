@@ -1,19 +1,22 @@
 <!doctype html>
-<html lang="en-IN" data-theme="dark">
+<html lang="en-IN" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0B0F19" />
+    <meta name="theme-color" content="#F6F8FC" />
+    <meta name="description" content="CampusDesk brings student records, attendance, results, fees, and campus operations into one workspace." />
     <script>
       try {
-        if (localStorage.getItem("campus-desk-theme") === "light") {
-          document.documentElement.dataset.theme = "light"
-          document.querySelector('meta[name="theme-color"]').content = "#f6f7fb"
+        const colours = { light: '#F6F8FC', dark: '#0D1117', night: '#050507' }
+        const saved = localStorage.getItem('campus-desk-theme')
+        if (Object.hasOwn(colours, saved)) {
+          document.documentElement.dataset.theme = saved
+          document.querySelector('meta[name="theme-color"]').content = colours[saved]
         }
       } catch {}
     </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <title>Campus Desk | Student Management System</title>
+    <title>CampusDesk · Campus management</title>
   </head>
   <body>
     <div id="root"></div>
