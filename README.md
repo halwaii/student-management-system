@@ -18,10 +18,10 @@ React with JavaScript and JSX, Vite, Tailwind CSS, React Router, Lucide React, R
 
 ## Local setup
 
-Prerequisites are Node.js 20.19+ on the 20.x line, Node.js 22.12+ on the 22.x line, or a newer supported release, and npm.
+Prerequisites are Node.js 24.x and npm 10 or newer.
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
@@ -45,3 +45,5 @@ Vite writes the production files to `dist/`. If you host those files on a static
 | `src/utils/` | Formatting, validation and dashboard calculations |
 | `src/App.jsx` | App routes and notifications |
 | `src/main.jsx` | Browser entry point |
+
+See [deployment.md](deployment.md) for Vercel, environment modes, and backend integration.

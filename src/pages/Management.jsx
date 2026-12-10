@@ -39,8 +39,8 @@ export default function Management({ moduleKey, records, save, remove, notify })
     setPage(1)
   }
 
-  function onSave(values, id) {
-    const error = save(moduleKey, values, id)
+  async function onSave(values, id) {
+    const error = await save(moduleKey, values, id)
     if (error) return error
     setDialog(null)
     if (!id) {
@@ -51,8 +51,8 @@ export default function Management({ moduleKey, records, save, remove, notify })
     return ''
   }
 
-  function onDelete(id) {
-    const error = remove(moduleKey, id)
+  async function onDelete(id) {
+    const error = await remove(moduleKey, id)
     if (error) return error
     setDialog(null)
     notify(config.singular, 'deleted')

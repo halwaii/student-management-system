@@ -1,51 +1,59 @@
-import { useState } from 'react'
-import { createSeed } from '../data/seed.js'
-import { getSaveError, planDeletion, withCalculatedFields } from '../utils/records.js'
+import { useEffect, useRef, useState } from 'react'
+import { seedEnabled } from '../config/api.js'
+import { modules } from '../data/modules.js'
+import { apiRecords } from '../services/apiRecords.js'
+import { getSaveError } from '../utils/records.js'
 
-const storageKey = 'campus-desk-records-v1'
-
-function loadRecords() {
-  try {
-    const saved = localStorage.getItem(storageKey)
-    if (saved) return JSON.parse(saved)
-  } catch {
-    // A fresh demo is available when saved data is unreadable.
-  }
-  const seed = createSeed()
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(seed))
-  } catch {
-    // The first attempted change reports when browser storage is unavailable.
-  }
-  return seed
-}
+const empty = Object.fromEntries(Object.keys(modules).map((key) => [key, []]))
+const service = seedEnabled
+  ? import('../services/seedRecords.js').then((module) => module.seedRecords)
+  : Promise.resolve(apiRecords)
 
 export function useRecords() {
-  const [records, setRecords] = useState(loadRecords)
+  const [records, setRecords] = useState(empty)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const busy = useRef(false)
 
-  function persist(next) {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next))
-    } catch {
-      return 'The change could not be saved. Check that browser storage is available.'
+  useEffect(() => {
+    const controller = new AbortController()
+    async function load() {
+      try {
+        const next = await (await service).load(controller.signal)
+        if (!controller.signal.aborted) setRecords(next)
+      } catch (failure) {
+        if (!controller.signal.aborted) setError(failure.message)
+      } finally {
+        if (!controller.signal.aborted) setLoading(false)
+      }
     }
-    setRecords(next)
-    return ''
+    load()
+    return () => controller.abort()
+  }, [attempt])
+
+  function retry() {
+    setLoading(true)
+    setError('')
+    setAttempt((value) => value + 1)
   }
 
-  function save(key, draft, editingId) {
-    const error = getSaveError(key, draft, records, editingId)
-    if (error) return error
-    const record = withCalculatedFields(key, { ...draft, id: editingId ?? crypto.randomUUID() })
-    const rows = editingId
-      ? records[key].map((row) => row.id === editingId ? record : row)
-      : [record, ...records[key]]
-    return persist({ ...records, [key]: rows })
+  async function mutate(method, ...args) {
+    if (busy.current) return 'Another change is being saved.'
+    busy.current = true
+    try {
+      setRecords(await (await service)[method](records, ...args))
+      return ''
+    } catch (failure) {
+      return failure.message || 'The operation could not be completed.'
+    } finally {
+      busy.current = false
+    }
   }
 
-  function remove(key, id) {
-    return persist(planDeletion(records, key, id).next)
+  function save(key, draft, id) {
+    return getSaveError(key, draft, records, id) || mutate('save', key, draft, id)
   }
 
-  return { records, save, remove }
+  return { records, loading, error, retry, save, remove: (key, id) => mutate('remove', key, id) }
 }

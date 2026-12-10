@@ -31,18 +31,22 @@ export function RecordDialog({ config, records, record, onClose, onSave }) {
     field.key, record?.[field.key] ?? (field.type === 'date' ? dateKey() : ''),
   ])))
   const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
   const action = record ? 'Edit' : 'Add'
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault()
     const values = Object.fromEntries(config.fields.map(({ key, type }) => [
       key, type === 'number' ? Number(draft[key]) : String(draft[key]).trim(),
     ]))
-    setError(onSave(values, record?.id))
+    if (pending) return
+    setPending(true)
+    setError(await onSave(values, record?.id))
+    setPending(false)
   }
 
   return (
-    <Dialog title={action + ' ' + config.singular} description={record ? 'Update the existing record.' : 'Enter the details for the new record.'} onClose={onClose}>
+    <Dialog title={action + ' ' + config.singular} description={record ? 'Update the existing record.' : 'Enter the details for the new record.'} onClose={pending ? () => {} : onClose}>
       <form onSubmit={submit}>
         <div className="form-fields">
           {config.fields.map((field) => {
@@ -73,8 +77,8 @@ export function RecordDialog({ config, records, record, onClose, onSave }) {
         </div>
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="modal-actions">
-          <button type="button" className="button button-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="button button-primary">{record ? 'Save changes' : 'Add ' + config.singular}</button>
+          <button type="button" className="button button-secondary" disabled={pending} onClick={onClose}>Cancel</button>
+          <button type="submit" disabled={pending} className="button button-primary">{pending ? 'Saving?' : record ? 'Save changes' : 'Add ' + config.singular}</button>
         </div>
       </form>
     </Dialog>
@@ -83,11 +87,12 @@ export function RecordDialog({ config, records, record, onClose, onSave }) {
 
 export function DeleteDialog({ moduleKey, config, records, record, onClose, onDelete }) {
   const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
   const { linkedCount, releasedCount } = planDeletion(records, moduleKey, record.id)
   const label = record.name ? '?' + record.name + '?' : 'this ' + config.singular
 
   return (
-    <Dialog title={'Delete ' + config.singular + '?'} description={'You are about to delete ' + label + '.'} onClose={onClose}>
+    <Dialog title={'Delete ' + config.singular + '?'} description={'You are about to delete ' + label + '.'} onClose={pending ? () => {} : onClose}>
       <div className="delete-details">
         <TriangleAlert size={20} />
         <div>
@@ -98,8 +103,12 @@ export function DeleteDialog({ moduleKey, config, records, record, onClose, onDe
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="modal-actions">
-        <button type="button" className="button button-secondary" onClick={onClose}>Cancel</button>
-        <button type="button" className="button button-danger" onClick={() => setError(onDelete(record.id))}>Delete {config.singular}</button>
+        <button type="button" className="button button-secondary" disabled={pending} onClick={onClose}>Cancel</button>
+        <button type="button" className="button button-danger" disabled={pending} onClick={async () => {
+          setPending(true)
+          setError(await onDelete(record.id))
+          setPending(false)
+        }}>{pending ? 'Deleting?' : 'Delete ' + config.singular}</button>
       </div>
     </Dialog>
   )

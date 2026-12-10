@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { CircleCheck, X } from 'lucide-react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Route, Routes } from 'react-router-dom'
+import { NotFound, PageState } from './components/PageState'
 import Layout from './components/Layout'
 import { modules } from './data/modules'
 import { useRecords } from './hooks/useRecords'
@@ -9,7 +10,7 @@ import Management from './pages/Management'
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 
 export default function App() {
-  const { records, save, remove } = useRecords()
+  const { records, loading, error, retry, save, remove } = useRecords()
   const [toast, setToast] = useState(null)
 
   useEffect(() => {
@@ -22,15 +23,19 @@ export default function App() {
     setToast({ message: label[0].toUpperCase() + label.slice(1) + ' ' + action + ' successfully.' })
   }
 
+  const state = loading
+    ? <PageState role="status" title="Loading records" description="Getting the latest college records." />
+    : error && <PageState role="alert" title="Records could not load" description={error}><button className="button button-primary" type="button" onClick={retry}>Try again</button></PageState>
+
   return (
     <>
       <Routes>
         <Route element={<Layout records={records} />}>
-          <Route index element={<Suspense fallback={<p className="page">Loading dashboard?</p>}><Dashboard records={records} /></Suspense>} />
+          <Route index element={state || <Suspense fallback={<p className="page">Loading dashboard?</p>}><Dashboard records={records} /></Suspense>} />
           {Object.keys(modules).map((key) => (
-            <Route key={key} path={key} element={<Management key={key} moduleKey={key} records={records} save={save} remove={remove} notify={notify} />} />
+            <Route key={key} path={key} element={state || <Management key={key} moduleKey={key} records={records} save={save} remove={remove} notify={notify} />} />
           ))}
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
       <div className="toast-region" role="status" aria-live="polite">
