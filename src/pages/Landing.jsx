@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, useInView, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
-import { ArrowDown, ArrowRight, ArrowUpRight, BarChart3, Building2, ClipboardCheck, Github, GraduationCap, Layers3, Menu, Sparkles, UsersRound, X } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUpRight, BarChart3, ClipboardCheck, Github, GraduationCap, Menu, Sparkles, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import AnimatedNumber from '../components/AnimatedNumber'
 import Brand from '../components/Brand'
+import { CampusConnections, CampusDay } from '../components/CampusStories'
 import LandingFeatures from '../components/LandingFeatures'
 import ProductShowcase, { PreviewWindow } from '../components/ProductPreview'
 import { ThemeSelector } from '../components/Theme'
@@ -12,6 +12,7 @@ import { createSeed } from '../data/seed'
 import { dashboardData } from '../utils/records'
 import '@fontsource/instrument-serif/latin-400-italic.css'
 import './landing.css'
+import './campus-demos.css'
 
 const links = [['home', 'Home'], ['features', 'Features'], ['product', 'Product preview'], ['about', 'About']]
 const repository = 'https://github.com/halwaii/student-management-system'
@@ -115,28 +116,38 @@ function Hero({ records, data }) {
 }
 
 export default function Landing() {
+  const landing = useRef(null)
   const [records] = useState(() => createSeed())
   const data = dashboardData(records)
-  const stats = [
-    ['Student records', records.students.length, GraduationCap, 'indigo'], ['Faculty members', records.faculty.length, UsersRound, 'blue'],
-    ['Management modules', Object.keys(modules).length, Layers3, 'green'], ['Academic departments', records.departments.length, Building2, 'violet'],
-  ]
+  useEffect(() => {
+    const node = landing.current
+    const update = () => { node.dataset.backgroundTab = String(document.hidden) }
+    update()
+    document.addEventListener('visibilitychange', update)
+    return () => document.removeEventListener('visibilitychange', update)
+  }, [])
 
-  return <div className="landing">
+  return <div ref={landing} className="landing">
     <a className="skip-link" href="#public-content">Skip to content</a><LandingNav />
     <main id="public-content" tabIndex={-1}>
       <Hero records={records} data={data} />
-      <section className="site-stats" aria-label="CampusDesk sample data"><dl className="site-container stats-grid">
-        {stats.map(([label, value, Icon, tone]) => <div className={'metric-' + tone} key={label}>
-          <dt><span className="stats-icon" aria-hidden="true"><Icon size={21} /></span>{label}</dt><dd><AnimatedNumber value={value} /></dd></div>)}
-      </dl></section>
       <section id="features" className="site-container landing-section">
-        <Reveal><SectionHeading label="Features" description="Open any module to explore its records, filters, and workflows.">Run the whole campus.</SectionHeading></Reveal>
-        <Reveal><LandingFeatures records={records} data={data} /></Reveal>
+        <Reveal><SectionHeading label="Features" description="See how everyday tasks work with sample records, then open a module to explore it.">Run the whole campus.</SectionHeading></Reveal>
+        <LandingFeatures records={records} data={data} />
       </section>
       <section id="product" className="product-section">
         <div className="site-container landing-section"><Reveal><SectionHeading label="Product preview" description="Switch between views to explore CampusDesk with sample records.">Take a look around.</SectionHeading></Reveal>
           <Reveal><ProductShowcase records={records} data={data} /></Reveal></div>
+      </section>
+      <section id="campus-day" className="site-container landing-section">
+        <Reveal><SectionHeading label="Sample workflow" description="Follow a campus day or choose a time to see the task up close.">A day on your campus.</SectionHeading></Reveal>
+        <CampusDay records={records} data={data} />
+      </section>
+      <section id="connected-modules" className="connections-section">
+        <div className="site-container landing-section">
+          <Reveal><SectionHeading label="One workspace" description="Select a module to see what you can manage from CampusDesk.">Everything connected. Nothing complicated.</SectionHeading></Reveal>
+          <CampusConnections />
+        </div>
       </section>
       <section id="about" className="site-container landing-section about-section">
         <Reveal><SectionHeading label="How it works">From records to insights.</SectionHeading></Reveal>
@@ -145,13 +156,13 @@ export default function Landing() {
         </article>)}</Reveal>
       </section>
       <section className="site-container closing-section">
-        <Reveal className="closing-cta blueprint"><div className="blueprint-orbit" aria-hidden="true" /><div><h2>See your campus <em>in one place.</em></h2><p>Open the workspace and explore all {stats[2][1]} management modules.</p></div>
+        <Reveal className="closing-cta blueprint"><div className="blueprint-orbit" aria-hidden="true" /><div><h2>See your campus <em>in one place.</em></h2><p>Open the workspace and explore all {Object.keys(modules).length} management modules.</p></div>
           <Link className="button" to="/dashboard">Launch Dashboard <ArrowUpRight size={18} /></Link></Reveal>
       </section>
     </main>
     <footer className="site-footer"><div className="site-container footer-inner">
       <div><Brand /><p>A student management project for campus administration.</p></div>
-      <nav aria-label="Footer navigation"><a href="#features">Features</a><a href="#product">Product preview</a><Link to="/dashboard">Dashboard <ArrowRight size={14} /></Link><a href={repository}><Github size={17} /> GitHub repository</a></nav>
+      <nav aria-label="Footer navigation"><a href="#features">Features</a><a href="#product">Product preview</a><a href="#campus-day">Sample workflow</a><a href="#connected-modules">Modules</a><Link to="/dashboard">Dashboard <ArrowRight size={14} /></Link><a href={repository}><Github size={17} /> GitHub repository</a></nav>
     </div></footer>
   </div>
 }
