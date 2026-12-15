@@ -2,7 +2,7 @@
 
 ## 1. Project overview
 
-Campus Desk is a static college administration SPA. It supports local demo records and a separately hosted records API.
+CampusDesk ships a Vite frontend and a Django API for Google sign-in and personal student records. The demo runs with browser-local records. The original workspace can also connect to a separately implemented campus-wide records API.
 
 ## 2. Technology stack and versions
 
@@ -25,8 +25,8 @@ Run `npm ci` from the folder containing package.json.
 Copy the example if you want explicit settings. Start Vite and open the URL it prints.
 
 ```powershell
-Copy-Item .env.example .env.local
-npm run dev
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
+npm.cmd run dev
 ```
 
 ## 7. Environment variables
@@ -35,14 +35,16 @@ npm run dev
 | --- | --- |
 | VITE_ENABLE_SEED_DATA | Set to true for demo mode or false for backend mode. Defaults to true when absent. |
 | VITE_API_BASE_URL | Backend origin and optional path prefix, such as https://api.your-college.example/api. Localhost HTTP is supported for development. |
+| VITE_GOOGLE_CLIENT_ID | Public web application client ID. Match the backend's GOOGLE_CLIENT_ID. |
+| VITE_RECORDS_MODE | Set to personal for Django's student workspace or workspace for the existing separately hosted records API. |
 
 Vite embeds these values at build time. Restart the development server or deploy a new build after changing them. VITE_ values are public browser configuration. Store secrets on the backend. Local environment files are ignored and .env.example is tracked.
 
 ## 8. Enable or disable seed data
 
-Use `VITE_ENABLE_SEED_DATA=true` to load the demo. CRUD updates are stored in localStorage for that browser origin. Clear the site's local storage to reset it. Use `VITE_ENABLE_SEED_DATA=false` and set the API URL to switch to API data. An empty or unreachable API displays empty or error states as appropriate. Demo records stay isolated in browser storage.
+Use `VITE_ENABLE_SEED_DATA=true` to load the demo. CRUD updates are stored in localStorage for that browser origin. Clear the site's local storage to reset it. For Django's read-only personal workspace, use `VITE_ENABLE_SEED_DATA=false`, `VITE_RECORDS_MODE=personal`, and set the API URL. The original campus-wide workspace uses the contract below.
 
-## 9. API backend configuration
+## 9. External campus-wide records API contract
 
 The paths are relative to VITE_API_BASE_URL and defined in src/config/api.js.
 
@@ -95,7 +97,7 @@ Select Vite and the root containing package.json. Verify Node 24.x, build comman
 
 ## 16. Configure production variables
 
-In Project Settings, open Environment Variables. For the demo add VITE_ENABLE_SEED_DATA=true to Production and Preview. For live data set it to false and add the HTTPS API URL. Preview can use separate settings and a separate backend.
+In Project Settings, open Environment Variables. For the demo set `VITE_ENABLE_SEED_DATA=true`. For live Django access set it to `false`, set `VITE_RECORDS_MODE=personal`, set the real HTTPS API URL with its `/api` suffix, and set `VITE_GOOGLE_CLIENT_ID`. Set preview variables separately and use a preview hostname on the same site as its API if you want to test login.
 
 ## 17. Deploy
 
@@ -103,7 +105,7 @@ Choose Deploy and review the installation and build logs. Open the assigned URL 
 
 ## 18. Test the deployed application
 
-Open the dashboard, navigate to Students, paste /attendance into a new browser tab, refresh it, and open an unknown route. Check the favicon, charts, navigation, and form submissions. In backend mode test an empty collection and confirm a successful change against the API. Use preview data for destructive checks.
+In demo mode, open the dashboard, test the Students and Attendance page URLs, and check forms and unknown routes. In personal mode, open `/dashboard` in a private browser window, sign in, check that an unlinked account receives empty records, verify a linked account sees its own records, refresh the page, then sign out. Check `GET /api/health/` and verify that an unauthenticated request to `/api/auth/me/` returns 401.
 
 ## 19. Configure a custom domain
 
@@ -126,9 +128,15 @@ Create a branch, make changes, run npm test and npm run build, then push the bra
 
 A push to the connected main branch automatically builds and deploys to Production. For an environment-only change, use Redeploy from the intended deployment's menu and verify the new build.
 
-## 23. Integrate a future backend
+## 23. Deploy the Django API
 
-Implement the contract in section 9 or map your existing contract in src/services/apiRecords.js. Keep session and database credentials on the backend. Configure CORS with the exact allowed frontend origins and allow credentials, methods and headers as required. The client supports HTTP-only cookie sessions and optional in-memory bearer headers for an eventual authentication integration. Enforce authorization and CSRF controls server-side. This project has no sign-in flow. Verify browser third-party cookie behavior if the frontend and API use different sites. Prefer related HTTPS hostnames for cookie sessions.
+1. Deploy `backend/myproject` to a Python host. Install `backend/requirements.txt` and use the host's production WSGI server with `myproject.wsgi:application` as the application and `backend/myproject` as the working directory. For ASGI hosting, the equivalent entry point is `myproject.asgi:application`. Configure admin static files with `python manage.py collectstatic --noinput` and serve its output at `/static/`.
+2. Provision MySQL and apply migrations after importing the campus schema. Configure `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` and the provider's `DB_SSL_CA` for verified remote TLS. Configure private service networking and database backups through the provider. [Database setup](DATABASE_SETUP.md)
+3. Set `DJANGO_DEBUG=False`, generate `DJANGO_SECRET_KEY`, and list the API hostnames in `DJANGO_ALLOWED_HOSTS`. For the example `https://api.your-domain.com`, use `api.your-domain.com`. Keep HTTPS enabled. Set `DJANGO_TRUST_PROXY_HTTPS=True` only if the trusted TLS-terminating proxy overwrites the incoming forwarded protocol header. Django sends HSTS for the API hostname. Review subdomain and preload policies separately. [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/)
+4. Configure `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS` with the exact HTTPS frontend origin, such as `https://your-domain.com`. Use HTTPS frontend and API hostnames on the same site, such as those two examples, so the SameSite Lax refresh cookie works. On a frontend host other than Vercel, configure `Cross-Origin-Opener-Policy: same-origin-allow-popups` for pages using the Google button. Avoid treating a shared Vercel preview domain and an unrelated API domain as same-site. [Google's Sign in with Google setup guide](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
+5. In the production Google project, register the frontend origin, complete the applicable audience and branding checks, and set `GOOGLE_CLIENT_ID` to the exact ID used by the frontend build. Leave Google redirect URIs blank for the popup configuration. [Google credentials guide](AUTH.md)
+6. Run `python manage.py check --deploy`. Check the public liveness endpoint and use a staff account to check database health. Then exercise login, page reload, refresh, access to your linked record, and logout in a browser. Check that expired sessions stay invalid after deployment. [API documentation](API_DOCUMENTATION.md)
+7. Put an edge rate limit on authentication routes for a multi-worker deployment. Django's application throttles use its per-process default cache and the address of the direct peer by default. Set `DJANGO_API_PROXY_COUNT` to the known proxy hop count only when the trusted proxy infrastructure sanitizes the forwarded client IP header. Keep application JWTs, browser cookies, Google tokens and database credentials out of logs. Expired rows can be pruned with `python manage.py shell -c "from accounts.models import LoginSession; from django.utils import timezone; LoginSession.objects.filter(expires_at__lt=timezone.now()).delete()"`. [DRF throttling configuration](https://www.django-rest-framework.org/api-guide/throttling/#how-clients-are-identified)
 
 ## 24. Roll back
 

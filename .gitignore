@@ -12,3 +12,9 @@ Thumbs.db
 .vscode/
 
 .vercel/
+__pycache__/
+*.py[cod]
+*.sqlite3
+.venv/
+backend/myenv/
+backend/myproject/staticfiles/

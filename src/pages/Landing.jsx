@@ -70,9 +70,13 @@ function LandingNav() {
       <Brand onClick={() => setOpen(false)} />
       <nav ref={menu} id="public-navigation" className="site-links" aria-label="Public navigation" data-open={open}>
         {links.map(([id, label]) => <a key={id} href={'#' + id} aria-current={active === id ? 'location' : undefined} onClick={() => setOpen(false)}>{label}</a>)}
+        <div className="site-menu-theme"><ThemeSelector /></div>
         <Link className="button button-primary mobile-launch" to="/dashboard">Launch Dashboard <ArrowUpRight size={16} /></Link>
       </nav>
-      <div className="site-actions"><ThemeSelector /><Link className="button button-primary site-launch" to="/dashboard">Launch Dashboard <ArrowUpRight size={15} /></Link>
+      <div className="site-actions">
+        <ThemeSelector />
+        <Link className="button button-secondary site-launch" to="/dashboard">Launch Dashboard <ArrowUpRight size={15} /></Link>
+        <Link className="button button-primary site-sign-in" to="/login">Sign in</Link>
         <button ref={toggle} type="button" className="icon-button site-menu" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="public-navigation" onClick={() => setOpen(!open)}>{open ? <X size={22} /> : <Menu size={22} />}</button>
       </div>
     </div>
@@ -162,7 +166,7 @@ export default function Landing() {
     </main>
     <footer className="site-footer"><div className="site-container footer-inner">
       <div><Brand /><p>A student management project for campus administration.</p></div>
-      <nav aria-label="Footer navigation"><a href="#features">Features</a><a href="#product">Product preview</a><a href="#campus-day">Sample workflow</a><a href="#connected-modules">Modules</a><Link to="/dashboard">Dashboard <ArrowRight size={14} /></Link><a href={repository}><Github size={17} /> GitHub repository</a></nav>
+      <nav aria-label="Footer navigation"><a href="#features">Features</a><a href="#product">Product preview</a><a href="#campus-day">Sample workflow</a><a href="#connected-modules">Modules</a><Link to="/dashboard">Dashboard <ArrowRight size={14} /></Link><Link to="/login">Sign in</Link><a href={repository}><Github size={17} /> GitHub repository</a></nav>
     </div></footer>
   </div>
 }

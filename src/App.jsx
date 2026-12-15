@@ -1,16 +1,19 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { CircleCheck, X } from 'lucide-react'
-import { Route, Routes, useLocation, useOutletContext } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useOutletContext } from 'react-router-dom'
 import { NotFound, PageState } from './components/PageState'
 import { ThemeProvider } from './components/Theme'
 import Layout from './components/Layout'
 import { modules } from './data/modules'
 import { useRecords } from './hooks/useRecords'
 import Management from './pages/Management'
+import { personalWorkspace } from './config/api'
 
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Landing = lazy(() => import('./pages/Landing'))
+const Login = lazy(() => import('./pages/Login'))
+const Account = lazy(() => import('./pages/Account'))
 
 function Workspace() {
   const { records, loading, error, retry, save, remove } = useRecords()
@@ -56,7 +59,8 @@ export default function App() {
 
   useEffect(() => {
     if (!window.location.hash) window.scrollTo({ top: 0, behavior: 'instant' })
-    const title = pathname === '/' ? 'Campus management' : modules[pathname.slice(1)]?.title ?? (pathname === '/dashboard' ? 'Overview' : 'Page not found')
+    const pageTitles = { '/': 'Campus management', '/login': 'Sign in', '/account': 'My records', '/dashboard': 'Overview' }
+    const title = pageTitles[pathname] ?? modules[pathname.slice(1)]?.title ?? 'Page not found'
     document.title = 'CampusDesk · ' + title
   }, [pathname])
 
@@ -64,11 +68,16 @@ export default function App() {
     <Suspense fallback={<PageState role="status" title="Loading CampusDesk" />}>
       <Routes>
         <Route index element={<Landing />} />
-        <Route element={<Workspace />}>
+        <Route path="login" element={<Login />} />
+        <Route path="account" element={<Account />} />
+        {!personalWorkspace ? <Route element={<Workspace />}>
           <Route path="dashboard" element={<WorkspacePage />} />
           {Object.keys(modules).map((key) => <Route key={key} path={key} element={<WorkspacePage moduleKey={key} />} />)}
-          <Route path="*" element={<NotFound />} />
-        </Route>
+        </Route> : <>
+          <Route path="dashboard" element={<Account />} />
+          {Object.keys(modules).map((key) => <Route key={key} path={key} element={<Navigate to="/dashboard" replace />} />)}
+        </>}
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
   </ThemeProvider>

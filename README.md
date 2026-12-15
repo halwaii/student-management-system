@@ -1,6 +1,6 @@
 # CampusDesk
 
-CampusDesk is a frontend-only student management project. The public landing page is at `/`, and the administration dashboard is at `/dashboard`. The demo includes sample records for 36 students, 12 faculty members, and their academic and administrative activities.
+CampusDesk is a student management project with a React frontend and a Django API. The public landing page is at `/`, Google sign-in is at `/login`, and `/dashboard` offers either demo records or the signed-in student's workspace. The demo includes sample records for 36 students and 12 faculty members.
 
 ## Features
 
@@ -47,4 +47,4 @@ Vite writes the production files to `dist/`. If you host those files on a static
 | `src/App.jsx` | App routes and notifications |
 | `src/main.jsx` | Browser entry point |
 
-See [deployment.md](deployment.md) for Vercel, environment modes, and backend integration.
+See [authentication setup](AUTHENTICATION_SETUP.md), [MySQL setup](DATABASE_SETUP.md), [API documentation](API_DOCUMENTATION.md), and [deployment](deployment.md).

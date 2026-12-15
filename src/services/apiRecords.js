@@ -1,7 +1,12 @@
 import { endpoints } from '../config/api.js'
 import { modules } from '../data/modules.js'
 import { withCalculatedFields } from '../utils/records.js'
-import { request } from './apiClient.js'
+import { request as apiRequest } from './apiClient.js'
+import { authenticatedRequest, getUser } from './authSession.js'
+
+function request(endpoint, options) {
+  return getUser() ? authenticatedRequest(endpoint, options) : apiRequest(endpoint, options)
+}
 
 export function normalizeRecords(payload) {
   return Object.fromEntries(Object.entries(modules).map(([key, config]) => {

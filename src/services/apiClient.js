@@ -1,6 +1,6 @@
 import { apiBaseUrl, apiTimeout } from '../config/api.js'
 
-export async function request(endpoint, { method = 'GET', body, token, signal, baseUrl = apiBaseUrl, timeout = apiTimeout } = {}) {
+export async function request(endpoint, { method = 'GET', body, token, csrf, signal, baseUrl = apiBaseUrl, timeout = apiTimeout } = {}) {
   if (!baseUrl) throw new Error('Backend mode requires VITE_API_BASE_URL. Set it and rebuild the app.')
   const url = new URL(baseUrl + endpoint)
   if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) {
@@ -14,6 +14,7 @@ export async function request(endpoint, { method = 'GET', body, token, signal, b
   const multipart = body instanceof FormData
   if (body !== undefined && !multipart) headers.set('Content-Type', 'application/json')
   if (token) headers.set('Authorization', 'Bearer ' + token)
+  if (csrf) headers.set('X-CSRFToken', csrf)
   try {
     const response = await fetch(url, {
       method, headers, signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
@@ -29,7 +30,11 @@ export async function request(endpoint, { method = 'GET', body, token, signal, b
         422: 'The backend rejected these details. Check the form and try again.',
         429: 'Too many requests. Wait a moment and try again.',
       }
-      throw new Error(messages[response.status] ?? 'The backend could not complete the request (HTTP ' + response.status + ').')
+      const payload = endpoint.startsWith('/auth/') ? await response.json().catch(() => null) : null
+      const detail = typeof payload?.detail === 'string' ? payload.detail : undefined
+      const failure = new Error(detail ?? messages[response.status] ?? 'The backend could not complete the request (HTTP ' + response.status + ').')
+      failure.status = response.status
+      throw failure
     }
     if (response.status === 204) return null
     try {
@@ -41,7 +46,11 @@ export async function request(endpoint, { method = 'GET', body, token, signal, b
   } catch (error) {
     if (signal?.aborted) throw error
     if (deadline.aborted) throw new Error('The backend took too long to respond. Check the connection and try again.')
-    if (error instanceof TypeError) throw new Error('Could not reach the backend. Check your connection, API URL, and the backend CORS settings.')
+    if (error instanceof TypeError) {
+      const failure = new Error('Could not reach the backend. Check your connection, API URL, and the backend CORS settings.')
+      failure.code = 'API_UNREACHABLE'
+      throw failure
+    }
     throw error
   }
 }
