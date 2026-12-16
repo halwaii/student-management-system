@@ -2,11 +2,11 @@
 
 1. Create a **Web application** client in Google Auth Platform. Use [AUTH.md](AUTH.md) to configure branding, audience, and the exact JavaScript origin. With the example local settings, register `http://localhost` and `http://localhost:5173`. Leave redirect URIs blank. The Google Identity Services popup calls a JavaScript function, which submits the credential to Django. [Google's Sign in with Google setup guide](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
 2. Install the Python dependencies, prepare MySQL, and create a root `.env` from [`.env.example`](.env.example) using the steps in [DATABASE_SETUP.md](DATABASE_SETUP.md). Generate a private Django key and enter the MySQL connection details. Copy the same Google web client ID into `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID`. Leave the Google client secret unset.
-3. For the signed-in student workspace at `/dashboard`, set `VITE_ENABLE_SEED_DATA=false` and `VITE_RECORDS_MODE=personal`. With the demo enabled, open `/login` to use Google Sign-In and view the account at `/account`.
+3. For MySQL-backed records, set `VITE_ENABLE_SEED_DATA=false`, `VITE_RECORDS_MODE=personal`, and `VITE_API_BASE_URL=http://localhost:8001/api`. Signed-in Django staff use the management workspace at `/dashboard`. Students use their personal records at `/account`. With the demo enabled, `/dashboard` shows local sample records.
 4. From the root, with the Python virtual environment active, start Django.
 
    ```powershell
-   python backend/myproject/manage.py runserver localhost:8000
+   python backend/myproject/manage.py runserver 8001
    ```
 
 5. In another terminal, run `npm.cmd ci` and `npm.cmd run dev` on Windows, or the equivalent commands with `npm` on other systems. Open `http://localhost:5173/login`. If the frontend uses a different port, adjust the Google origins, CORS, CSRF and browser URL to match. Use `localhost` in both frontend and API URLs so the refresh cookie remains same-site.

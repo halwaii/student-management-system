@@ -6,6 +6,8 @@ import { formatDate, upcomingExams } from '../utils/records'
 import Brand from './Brand'
 import CommandPalette from './CommandPalette'
 import { ThemeSelector } from './Theme'
+import { personalWorkspace } from '../config/api'
+import { signOut } from '../services/authSession'
 
 const pages = [
   ...navigation.flatMap(({ title, links }) => links.map((link) => ({ ...link, group: title }))),
@@ -24,6 +26,8 @@ export default function Layout({ records, context }) {
   const [popover, setPopover] = useState('')
   const [commandOpen, setCommandOpen] = useState(false)
   const [seenExams, setSeenExams] = useState('')
+  const [logoutError, setLogoutError] = useState('')
+  const [signingOut, setSigningOut] = useState(false)
   const sidebar = useRef(null)
   const toolbar = useRef(null)
   const mobileToggle = useRef(null)
@@ -33,7 +37,10 @@ export default function Layout({ records, context }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const current = pages.find(({ path }) => path === pathname)
-  const exams = upcomingExams(records).slice(0, 3)
+  const exams = upcomingExams(personalWorkspace ? {
+    ...records,
+    examinations: records.examinations.map((row) => ({ ...row, date: row.exam_date })),
+  } : records).slice(0, 3)
   const examSignature = exams.map(({ id, date }) => id + date).join('|')
   const mac = /Mac|iPhone|iPad/.test(navigator.platform)
 
@@ -175,7 +182,17 @@ export default function Layout({ records, context }) {
             <button type="button" className="profile-button" aria-label="Admin profile" aria-expanded={popover === 'profile'} onClick={() => setPopover(popover === 'profile' ? '' : 'profile')}>
               <span className="profile-avatar">AD</span><span className="profile-name"><strong>Admin</strong><small>Administrator</small></span><ChevronDown size={14} className="profile-chevron" />
             </button>
-            {popover === 'profile' && <section className="popover profile-card" aria-label="Admin profile"><h2>Admin profile</h2><p>Workspace role <strong>Administrator</strong></p><Link to="/" onClick={closeNavigation} className="notification-row"><Globe2 size={16} /> CampusDesk home <ArrowUpRight size={14} /></Link></section>}
+            {popover === 'profile' && <section className="popover profile-card" aria-label="Admin profile">
+              <h2>Admin profile</h2><p>Workspace role <strong>Administrator</strong></p>
+              <Link to="/" onClick={closeNavigation} className="notification-row"><Globe2 size={16} /> CampusDesk home <ArrowUpRight size={14} /></Link>
+              {personalWorkspace && <button className="button button-secondary" disabled={signingOut} onClick={async () => {
+                setSigningOut(true)
+                setLogoutError('')
+                try { await signOut() } catch (failure) { setLogoutError(failure.message) }
+                finally { setSigningOut(false) }
+              }}>Sign out</button>}
+              {logoutError && <p role="alert">{logoutError}</p>}
+            </section>}
           </div>
         </div>
       </header>

@@ -1,4 +1,4 @@
-import { endpoints } from '../config/api.js'
+import { endpoints, personalWorkspace } from '../config/api.js'
 import { modules } from '../data/modules.js'
 import { withCalculatedFields } from '../utils/records.js'
 import { request as apiRequest } from './apiClient.js'
@@ -42,3 +42,18 @@ export const apiRecords = {
     return normalizeRecords(await request(endpoints.record(key, id), { method: 'DELETE' }))
   },
 }
+
+export const campusRecords = {
+  async load(signal) {
+    return (await authenticatedRequest(endpoints.snapshot, { signal })).records
+  },
+  async save(records, key, draft, id) {
+    const endpoint = id ? endpoints.record(key, id) : endpoints.collection(key)
+    return (await authenticatedRequest(endpoint, { method: id ? 'PATCH' : 'POST', body: draft })).records
+  },
+  async remove(records, key, id) {
+    return (await authenticatedRequest(endpoints.record(key, id), { method: 'DELETE' })).records
+  },
+}
+
+export const configuredRecords = personalWorkspace ? campusRecords : apiRecords

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import Brand from '../components/Brand'
 import { apiBaseUrl, googleClientId, personalWorkspace } from '../config/api'
 import { beginGoogleLogin, getUser, refreshSession, signIn, subscribe } from '../services/authSession'
@@ -39,6 +39,7 @@ function loadGoogle() {
 
 export default function Login() {
   const user = useSyncExternalStore(subscribe, getUser)
+  const { state } = useLocation()
   const [checking, setChecking] = useState(user === undefined && Boolean(apiBaseUrl && googleClientId))
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -98,7 +99,12 @@ export default function Login() {
     return () => { active = false; container.replaceChildren() }
   }, [attempt, canSignIn, checking, user])
 
-  if (user) return <Navigate to={personalWorkspace ? '/dashboard' : '/account'} replace />
+  if (user) {
+    const returnTo = state?.returnTo
+    const workspace = typeof returnTo === 'string' && /^\/(?![\/\\])/.test(returnTo)
+      ? returnTo : '/dashboard'
+    return <Navigate to={personalWorkspace && user.is_staff ? workspace : '/account'} replace />
+  }
 
   return <main className="page mx-auto max-w-xl py-12">
     <Brand to="/" />

@@ -25,7 +25,9 @@ def verify_credential(credential, nonce):
         claims = id_token.verify_oauth2_token(
             credential, partial(Request(), timeout=5), audience=settings.GOOGLE_CLIENT_ID,
         )
-    except exceptions.TransportError:
+    except exceptions.TransportError as exc:
+        if settings.DEBUG:
+            print(f"Google verifier transport error: {type(exc).__name__}")
         raise ServiceUnavailable('Google verification is temporarily unavailable.') from None
     except (ValueError, exceptions.GoogleAuthError):
         raise AuthenticationFailed('Google credential is invalid or expired.') from None

@@ -1,6 +1,6 @@
 # CampusDesk authentication API
 
-The examples use `http://localhost:8000` locally. Use the production API's HTTPS origin for production. Paths below include `/api`. For protected requests send `Authorization: Bearer ACCESS_TOKEN`. This is the application's access JWT returned by login or refresh.
+The examples use `http://localhost:8001` locally. Use the production API's HTTPS origin for production. Paths below include `/api`. For protected requests send `Authorization: Bearer ACCESS_TOKEN`. This is the application's access JWT returned by login or refresh.
 
 | Method and path | Authorization | Input | Success |
 | --- | --- | --- | --- |
@@ -49,4 +49,8 @@ The examples use `http://localhost:8000` locally. Use the production API's HTTPS
 | `429` | Request limit reached. |
 | `503` | MySQL connection failure, Google verification unavailable, or Google client ID missing on the server. Responses omit private connection and token details. |
 
-The Django admin at `/admin/` uses its existing Django session login. The separate campus-wide records contract is described in [API_ENDPOINTS.md](API_ENDPOINTS.md).
+## Campus management API
+
+The React management workspace uses a staff access JWT for `GET /api/records`, `POST /api/records/{module}`, and `PATCH` or `DELETE /api/records/{module}/{id}`. All successful operations return the current `{"records":{...}}` snapshot. Record IDs are strings in JSON and use the integer primary key in MySQL. The editable fields are defined in [campus_fields.json](backend/myproject/accounts/campus_fields.json). Empty optional fields are returned as empty strings. Missing related records produce a validation error. Duplicate values and dependency conflicts return HTTP 409. The dashboard shows the demo data when seed mode is enabled.
+
+The Django admin at `/admin/` continues to use Django session login. [Earlier workspace API proposal](API_ENDPOINTS.md)

@@ -1,0 +1,97 @@
+{
+  "students": ["student", "student_id", [
+    ["name","Full name","text",50],
+    ["email","Email","email",100,true],
+    ["phone","Phone digits","digits",19,true],
+    ["dept_id","Department","departments"],
+    ["dob","Birth date","date",0,true],
+    ["age","Age","number",0,true],
+    ["gender","Gender","text",10,true]
+  ]],
+  "departments": ["DEPARTMENT", "dept_id", [
+    ["dept_name","Department name","text",100],
+    ["hod_name","Head of department","text",50,true]
+  ]],
+  "courses": ["COURSE", "course_id", [
+    ["course_Name","Course name","text",200,true],
+    ["COURSE_CODE","Course code","text",20],
+    ["INSTRUCTOR_NAME","Instructor","text",50],
+    ["FEES","Fees","number",0,true]
+  ]],
+  "faculty": ["faculty", "faculty_id", [
+    ["faculty_name","Full name","text",50],
+    ["dept_id","Department","departments"],
+    ["email","Email","email",100,true],
+    ["phone","Phone digits","digits",19,true]
+  ]],
+  "subjects": ["subjects", "subject_id", [
+    ["subject_name","Subject name","text",50,true],
+    ["student_name","Recorded student name","text",50],
+    ["student_id","Student","students"],
+    ["faculty_id","Faculty member","faculty"],
+    ["course_id","Course","courses"],
+    ["semester","Semester","number",0,true]
+  ]],
+  "classrooms": ["CLASSROOM", "CLASS_ID", [
+    ["CLASS_NAME","Class name","text",20],
+    ["student_id","Student","students"],
+    ["ROOM_NUMBER","Room number","number",0,true],
+    ["BUILDING_NAME","Building","text",50],
+    ["CAPACITY","Capacity","number",0,true],
+    ["FLOOR_NUMBER","Floor","number",0,true],
+    ["COURSE_NAME","Course name","text",50]
+  ]],
+  "enrollment": ["enrollment", "enrollment_id", [
+    ["student_id","Student","students",0,true],
+    ["course_id","Course","courses"],
+    ["applying_date","Application date","date",0,true],
+    ["semester","Semester","number",0,true],
+    ["student_name","Recorded student name","text",20],
+    ["fees_paid","Fees paid","boolean",0,true]
+  ]],
+  "fees": ["fees", "fees_id", [
+    ["student_id","Student","students",0,true],
+    ["student_name","Recorded student name","text",20],
+    ["amount","Amount","number",0,true],
+    ["fees_paid","Fees paid","boolean",0,true],
+    ["payment_method","Payment method",["upi","debit card","cash","net banking"]],
+    ["course_name","Course name","text",20,true],
+    ["payment_date","Payment date","date",0,true]
+  ]],
+  "examinations": ["Examination", "exam_id", [
+    ["exam_name","Exam name","text",100],
+    ["student_id","Student","students"],
+    ["subject_id","Subject","subjects"],
+    ["exam_date","Exam date","date",0,true],
+    ["total_marks","Total marks","number"],
+    ["passing_marks","Passing marks","number"],
+    ["exam_type","Exam type","text",50,true]
+  ]],
+  "results": ["Result", "result_id", [
+    ["student_id","Student","students"],
+    ["exam_id","Examination","examinations"],
+    ["student_Fname","Recorded first name","text",200],
+    ["student_Lname","Recorded last name","text",200],
+    ["Subject_name","Recorded subject name","text",200],
+    ["marks_obtained","Marks obtained","number",0,true],
+    ["max_marks","Maximum marks","number",0,true],
+    ["Grade","Grade","text",200,true]
+  ]],
+  "library": ["Library", "issue_id", [
+    ["book_title","Book title","text",150],
+    ["student_id","Borrower","students"],
+    ["issue_date","Issue date","date"],
+    ["due_date","Due date","date"],
+    ["isbn","ISBN","text",200,true],
+    ["return_status","Return status","text",200,true],
+    ["fine","Fine","text",200,true]
+  ]],
+  "attendance": ["Attendance", "attendance_id", [
+    ["student_id","Student","students"],
+    ["subject_id","Subject","subjects"],
+    ["attendance_date","Date","date"],
+    ["status","Status","text",20,true],
+    ["total_lectures","Total lectures","number",0,true],
+    ["remarks","Remarks","text",100,true]
+  ]]
+}

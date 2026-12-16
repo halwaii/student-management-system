@@ -18,6 +18,7 @@ from django.contrib import admin
 from django.urls import path
 
 from accounts import views
+from accounts.campus import CampusRecordsView, CampusRecordWriteView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -30,4 +31,7 @@ urlpatterns = [
     path('api/health/', views.HealthView.as_view(), name='health'),
     path('api/health/database/', views.DatabaseHealthView.as_view(), name='database-health'),
     path('api/records/mine/', views.MyRecordsView.as_view(), name='my-records'),
+    path('api/records', CampusRecordsView.as_view(), name='campus-records'),
+    path('api/records/<slug:module>', CampusRecordWriteView.as_view(), name='campus-create'),
+    path('api/records/<slug:module>/<int:identifier>', CampusRecordWriteView.as_view(), name='campus-record'),
 ]

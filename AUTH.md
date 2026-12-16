@@ -34,7 +34,7 @@ Use the actual URLs of your deployment. These are examples.
 
 | Environment | Frontend origin | Backend origin |
 | --- | --- | --- |
-| Development | `http://localhost:5173` | `http://localhost:8000` |
+| Development | `http://localhost:5173` | `http://localhost:8001` |
 | Production | `https://your-domain.com` | `https://api.your-domain.com` |
 
 1. **Authorized JavaScript origins** tell Google which browser pages can use a client. An origin includes the scheme (`http` or `https`), hostname, and port when applicable. Copy the origin of the page that will show the sign-in button, without a path, query string, or trailing slash. The browser's developer console shows it with `window.location.origin`. [Google's origin requirements](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
@@ -54,7 +54,7 @@ Use the actual URLs of your deployment. These are examples.
 
    ```dotenv
    VITE_ENABLE_SEED_DATA=true
-   VITE_API_BASE_URL=http://localhost:8000/api
+   VITE_API_BASE_URL=http://localhost:8001/api
    VITE_GOOGLE_CLIENT_ID=
    VITE_RECORDS_MODE=personal
 
@@ -82,7 +82,7 @@ Use the actual URLs of your deployment. These are examples.
 3. Use one `NAME=value` entry per line with no spaces around `=`, and comma-separated hosts or origins. Use straight quotes around a private value that contains whitespace or a comment character. Escape an embedded quote as required by the parser. If your backend secret contains dollar-sign interpolation syntax, set it directly in the backend process environment to preserve it literally. [Vite environment variable guide](https://vite.dev/guide/env-and-mode)
 4. Keep private values out of GitHub. The root [`.gitignore`](.gitignore) ignores `.env` and `.env.*`, and allows `.env.example`. Run `git check-ignore -v .env` from the root to verify the rule. Run `git ls-files -- .env` to check whether it is already tracked. A path printed by the second command means the ignore rule alone cannot protect it. If a secret was pushed, rotate it. Keep all secrets out of `VITE_` variables, which are visible in the browser bundle. [Vite guidance on secret variables](https://vite.dev/guide/env-and-mode#env-variables)
 5. Keep development values in your local file and set production secrets in the backend hosting service's environment. Set the production frontend API base URL to your real HTTPS API origin plus `/api`. Use separate Django keys, Google clients, and database accounts. See [Production deployment](deployment.md).
-6. After changing backend settings, stop the local Django server with `Ctrl+C` and start it again with `python backend/myproject/manage.py runserver localhost:8000`. Restart the hosted Django process to pick up production changes. Restart Vite locally or rebuild and redeploy the frontend for changes to `VITE_` variables.
+6. After changing backend settings, stop the local Django server with `Ctrl+C` and start it again with `python backend/myproject/manage.py runserver localhost:8001`. Restart the hosted Django process to pick up production changes. Restart Vite locally or rebuild and redeploy the frontend for changes to `VITE_` variables.
 
 ## E. Google Login activation checklist
 

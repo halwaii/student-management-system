@@ -30,8 +30,11 @@ export async function request(endpoint, { method = 'GET', body, token, csrf, sig
         422: 'The backend rejected these details. Check the form and try again.',
         429: 'Too many requests. Wait a moment and try again.',
       }
-      const payload = endpoint.startsWith('/auth/') ? await response.json().catch(() => null) : null
-      const detail = typeof payload?.detail === 'string' ? payload.detail : undefined
+      const payload = await response.json().catch(() => null)
+      const fields = response.status === 400 && payload && Object.entries(payload)
+        .filter(([, errors]) => Array.isArray(errors) && errors.every((item) => typeof item === 'string'))
+        .map(([field, errors]) => field + ' — ' + errors.join(' ')).join(' ')
+      const detail = typeof payload?.detail === 'string' ? payload.detail : fields || undefined
       const failure = new Error(detail ?? messages[response.status] ?? 'The backend could not complete the request (HTTP ' + response.status + ').')
       failure.status = response.status
       throw failure

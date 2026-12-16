@@ -47,7 +47,9 @@
 
 `schema.sql` has no application account, Google identity or student-to-login mapping. The initial accounts migration adds the three app-owned tables above. Django's standard migrations create its normal supporting tables if they are missing. The migration leaves the campus tables, keys and constraints in place. Models project only the campus columns used by the personal endpoint. The other campus tables remain under the supplied SQL schema.
 
-The demo's campus-wide workspace expects fields such as admission dates, course credits, and catalogue authors that are absent from the supplied tables. The Django integration exposes the linked student's profile, enrollment and attendance as read-only records. Campus-wide writes require a confirmed institution authorization model and mappings for the missing fields. The frontend's existing external API contract remains available in workspace mode. [External records API contract](API_ENDPOINTS.md)
+With seed data disabled and `VITE_RECORDS_MODE=personal`, Django staff can manage the twelve campus modules. Students see the profile, enrollment and attendance for their assigned Student Access record. The admin forms use the actual database fields, including application dates for enrollment, payment amounts and paid status for fees, and loan dates for library records. They leave campus columns outside the forms untouched. Assignment and Hostel have no management screen.
+
+Migrations `0002_enrollment_semester` and `0003_fee_student_reference` add the nullable columns when missing on MySQL. The fee migration adds a student reference when it creates that column. Existing fees stay unlinked until assigned by staff. On installations where enrollment also requires a department, the API derives it from the selected student. Deletes that would break dependencies return HTTP 409. [API documentation](API_DOCUMENTATION.md)
 
 ## Assign student access
 
