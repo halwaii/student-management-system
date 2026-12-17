@@ -5,14 +5,14 @@ html:has(.landing)::-webkit-scrollbar { display: none; }
 .site-container { width: 100%; margin-inline: auto; padding-inline: var(--site-pad); }
 .site-header { position: sticky; z-index: 25; top: 0; border-bottom: 1px solid var(--border); background: var(--surface); transition: var(--theme-transition), box-shadow .2s; }
 .site-header[data-elevated="true"] { box-shadow: var(--shadow-raised); }
-.site-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 20px; min-height: 70px; }
+.site-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 20px; min-height: 70px; }
 .site-links { display: flex; align-items: center; gap: 5px; }
 .site-links > a:not(.button) { padding: 8px 10px; border-radius: 7px; color: var(--muted); font-size: 13px; font-weight: 560; white-space: nowrap; transition: var(--theme-transition); }
 .site-links > a:not(.button):hover, .site-links > a[aria-current] { color: var(--accent-text); background: var(--accent-tint); }
 .site-actions { display: flex; align-items: center; justify-content: flex-end; gap: 9px; }
-.site-launch { min-height: 38px; padding-inline: 11px; font-size: 12px; }
+.site-launch, .site-sign-in { min-height: 38px; padding-inline: 11px; font-size: 12px; }
 .site-actions .theme-selector { --switch-size: 27px; }
-.site-menu, .site-links .mobile-launch { display: none; }
+.site-menu, .site-menu-theme, .site-links .mobile-launch { display: none; }
 
 .landing-hero { display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); gap: clamp(28px, 3.5vw, 64px); align-items: center; padding-top: clamp(58px, 8vw, 111px); padding-bottom: clamp(58px, 7vw, 104px); }
 .hero-copy { min-width: 0; }
@@ -177,6 +177,8 @@ html:has(.landing)::-webkit-scrollbar { display: none; }
   .showcase-tabs button svg { width: 14px; }
 }
 @media (max-width: 420px) {
+  .site-actions .theme-selector { display: none; }
+  .site-menu-theme { display: block; padding: 4px 10px; }
   .preview-window-bar { font-size: 9px; }
   .preview-workspace { grid-template-columns: 33px minmax(0, 1fr); }
   .preview-rail { padding-inline: 2px; }

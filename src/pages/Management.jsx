@@ -5,6 +5,8 @@ import AnimatedNumber from '../components/AnimatedNumber'
 import Badge from '../components/Badge'
 import { DeleteDialog, RecordDialog } from '../components/Dialogs'
 import { modules } from '../data/modules'
+import { campusModules } from '../data/campusModules'
+import { personalWorkspace } from '../config/api'
 import { moduleInsights } from '../data/moduleInsights'
 import { cellText, dateKey, initials } from '../utils/records'
 
@@ -56,7 +58,7 @@ function RecordCell({ field, row, records, scheduled }) {
 }
 
 export default function Management({ moduleKey, records, save, remove, notify }) {
-  const config = modules[moduleKey]
+  const config = (personalWorkspace ? campusModules : modules)[moduleKey]
   const rows = records[moduleKey]
   const [tone, family, summarize] = moduleInsights[moduleKey]
   const [params, setParams] = useSearchParams()
@@ -128,10 +130,10 @@ export default function Management({ moduleKey, records, save, remove, notify })
       <button ref={addButton} type="button" className="button button-primary" onClick={(event) => openDialog(event, { type: 'add' })}><Plus size={17} /> Add {config.singular}</button>
     </header>
     <dl className="module-stats" aria-label={config.title + ' summary'}>
-      {summarize(rows, records).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{typeof value === 'number' ? <AnimatedNumber value={value} /> : value}</dd></div>)}
+      {(personalWorkspace ? [['Records', rows.length]] : summarize(rows, records)).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{typeof value === 'number' ? <AnimatedNumber value={value} /> : value}</dd></div>)}
     </dl>
     <section className="panel table-panel" aria-label={config.title + ' records'}>
-      <div className="table-heading"><h2>{recordTitles[moduleKey] ?? 'All ' + config.title.toLowerCase()}</h2><span className="count-pill">{rows.length}</span></div>
+      <div className="table-heading"><h2>{(!personalWorkspace && recordTitles[moduleKey]) || 'All ' + config.title.toLowerCase()}</h2><span className="count-pill">{rows.length}</span></div>
       <div className="table-toolbar">
         <label className="table-search"><Search size={17} /><input aria-label={'Search ' + config.title.toLowerCase()} placeholder={'Search ' + config.title.toLowerCase() + '…'}
           value={query} onChange={(event) => updateQuery(event.target.value)} /></label>

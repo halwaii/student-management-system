@@ -1,16 +1,21 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { CircleCheck, X } from 'lucide-react'
-import { Route, Routes, useLocation, useOutletContext } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useLocation, useOutletContext } from 'react-router-dom'
 import { NotFound, PageState } from './components/PageState'
 import { ThemeProvider } from './components/Theme'
 import Layout from './components/Layout'
 import { modules } from './data/modules'
 import { useRecords } from './hooks/useRecords'
 import Management from './pages/Management'
+import { personalWorkspace } from './config/api'
+import { campusModules } from './data/campusModules'
+import { getUser, subscribe } from './services/authSession'
 
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Landing = lazy(() => import('./pages/Landing'))
+const Login = lazy(() => import('./pages/Login'))
+const Account = lazy(() => import('./pages/Account'))
 
 function Workspace() {
   const { records, loading, error, retry, save, remove } = useRecords()
@@ -48,7 +53,25 @@ function Workspace() {
 function WorkspacePage({ moduleKey }) {
   const { state, ...context } = useOutletContext()
   if (state) return state
-  return moduleKey ? <Management key={moduleKey} moduleKey={moduleKey} {...context} /> : <Dashboard records={context.records} />
+  if (moduleKey) return <Management key={moduleKey} moduleKey={moduleKey} {...context} />
+  if (!personalWorkspace) return <Dashboard records={context.records} />
+  return <section className="page">
+    <div className="page-heading"><h1>Campus records</h1></div>
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {Object.entries(campusModules).map(([key, config]) => <Link key={key} to={'/' + key} className="panel p-4">
+        <h2 className="font-semibold">{config.title}</h2><p>{context.records[key].length} records</p>
+      </Link>)}
+    </div>
+  </section>
+}
+
+function WorkspaceGate() {
+  const user = useSyncExternalStore(subscribe, getUser)
+  const { pathname, search } = useLocation()
+  if (!personalWorkspace) return <Workspace />
+  if (!user) return <Navigate to="/login" state={{ returnTo: pathname + search }} replace />
+  if (!user.is_staff) return <Navigate to="/account" replace />
+  return <Workspace />
 }
 
 export default function App() {
@@ -56,7 +79,8 @@ export default function App() {
 
   useEffect(() => {
     if (!window.location.hash) window.scrollTo({ top: 0, behavior: 'instant' })
-    const title = pathname === '/' ? 'Campus management' : modules[pathname.slice(1)]?.title ?? (pathname === '/dashboard' ? 'Overview' : 'Page not found')
+    const pageTitles = { '/': 'Campus management', '/login': 'Sign in', '/account': 'My records', '/dashboard': 'Overview' }
+    const title = pageTitles[pathname] ?? modules[pathname.slice(1)]?.title ?? 'Page not found'
     document.title = 'CampusDesk · ' + title
   }, [pathname])
 
@@ -64,11 +88,13 @@ export default function App() {
     <Suspense fallback={<PageState role="status" title="Loading CampusDesk" />}>
       <Routes>
         <Route index element={<Landing />} />
-        <Route element={<Workspace />}>
+        <Route path="login" element={<Login />} />
+        <Route path="account" element={<Account />} />
+        <Route element={<WorkspaceGate />}>
           <Route path="dashboard" element={<WorkspacePage />} />
           {Object.keys(modules).map((key) => <Route key={key} path={key} element={<WorkspacePage moduleKey={key} />} />)}
-          <Route path="*" element={<NotFound />} />
         </Route>
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
   </ThemeProvider>

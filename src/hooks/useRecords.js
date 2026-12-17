@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { seedEnabled } from '../config/api.js'
+import { personalWorkspace, seedEnabled } from '../config/api.js'
 import { modules } from '../data/modules.js'
-import { apiRecords } from '../services/apiRecords.js'
+import { configuredRecords } from '../services/apiRecords.js'
 import { getSaveError } from '../utils/records.js'
 
 const empty = Object.fromEntries(Object.keys(modules).map((key) => [key, []]))
 const service = seedEnabled
   ? import('../services/seedRecords.js').then((module) => module.seedRecords)
-  : Promise.resolve(apiRecords)
+  : Promise.resolve(configuredRecords)
 
 export function useRecords() {
   const [records, setRecords] = useState(empty)
@@ -52,7 +52,7 @@ export function useRecords() {
   }
 
   function save(key, draft, id) {
-    return getSaveError(key, draft, records, id) || mutate('save', key, draft, id)
+    return (!personalWorkspace && getSaveError(key, draft, records, id)) || mutate('save', key, draft, id)
   }
 
   return { records, loading, error, retry, save, remove: (key, id) => mutate('remove', key, id) }

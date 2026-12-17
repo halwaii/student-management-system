@@ -56,7 +56,7 @@ export function RecordDialog({ config, records, record, onClose, onSave }) {
     event.preventDefault()
     const form = event.currentTarget
     const values = Object.fromEntries(config.fields.map(({ key, type }) => [
-      key, type === 'number' ? Number(draft[key]) : String(draft[key]).trim(),
+      key, type === 'number' && draft[key] !== '' ? Number(draft[key]) : String(draft[key]).trim(),
     ]))
     if (pending) return
     setPending(true)
@@ -78,7 +78,7 @@ export function RecordDialog({ config, records, record, onClose, onSave }) {
         <div className="form-fields">
           {config.fields.map((field, index) => {
             const options = field.source
-              ? records[field.source].map((row) => ({ value: row.id, label: field.source === 'students' ? row.name + ' · ' + row.studentId : row.name }))
+              ? records[field.source].map((row) => ({ value: row.id, label: field.source === 'students' ? row.name + ' · ' + (row.studentId ?? row.id) : row.name }))
               : field.choices?.map((item) => ({ value: item, label: item }))
             const inputProps = {
               name: field.key, id: 'form-' + field.key, value: draft[field.key],
@@ -106,8 +106,8 @@ export function RecordDialog({ config, records, record, onClose, onSave }) {
                   </select>
                 ) : field.type === 'textarea' ? <textarea {...inputProps} rows={3} maxLength={300} /> : (
                   <input {...inputProps} type={field.type ?? 'text'} min={field.min} max={field.max}
-                    placeholder={field.example} maxLength={field.type === 'tel' ? 18 : 120}
-                    pattern={field.type === 'tel' ? '[+]?[0-9][0-9 .\\-]{6,16}[0-9]' : undefined} />
+                    placeholder={field.example} maxLength={field.maxLength ?? (field.type === 'tel' ? 18 : 120)}
+                    pattern={field.pattern ?? (field.type === 'tel' ? '[+]?[0-9][0-9 .\\-]{6,16}[0-9]' : undefined)} />
                 )}
                 {fieldErrors[field.key] && <small className="field-error" id={'error-' + field.key} role="alert">{fieldErrors[field.key]}</small>}
               </div>
@@ -127,7 +127,9 @@ export function RecordDialog({ config, records, record, onClose, onSave }) {
 export function DeleteDialog({ moduleKey, config, records, record, onClose, onDelete }) {
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
-  const { linkedCount, releasedCount } = planDeletion(records, moduleKey, record.id)
+  const { linkedCount, releasedCount } = config.native
+    ? { linkedCount: 0, releasedCount: 0 }
+    : planDeletion(records, moduleKey, record.id)
   const label = record.name ? '“' + record.name + '”' : 'this ' + config.singular
 
   return (
@@ -137,6 +139,7 @@ export function DeleteDialog({ moduleKey, config, records, record, onClose, onDe
         <TriangleAlert size={20} />
         <div>
           <p>This action is permanent.</p>
+          {config.native && <p>MySQL blocks deletion while other records reference this record.</p>}
           {linkedCount > 0 && <p>{linkedCount} linked {linkedCount === 1 ? 'record will' : 'records will'} also be deleted.</p>}
           {releasedCount > 0 && <p>{releasedCount} library {releasedCount === 1 ? 'loan will' : 'loans will'} be cleared.</p>}
         </div>
