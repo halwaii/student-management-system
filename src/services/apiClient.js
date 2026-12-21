@@ -1,6 +1,6 @@
 import { apiBaseUrl, apiTimeout } from '../config/api.js'
 
-export async function request(endpoint, { method = 'GET', body, token, csrf, signal, baseUrl = apiBaseUrl, timeout = apiTimeout } = {}) {
+export async function request(endpoint, { method = 'GET', body, token, csrf, version, signal, baseUrl = apiBaseUrl, timeout = apiTimeout } = {}) {
   if (!baseUrl) throw new Error('Backend mode requires VITE_API_BASE_URL. Set it and rebuild the app.')
   const url = new URL(baseUrl + endpoint)
   if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) {
@@ -14,6 +14,7 @@ export async function request(endpoint, { method = 'GET', body, token, csrf, sig
   const multipart = body instanceof FormData
   if (body !== undefined && !multipart) headers.set('Content-Type', 'application/json')
   if (token) headers.set('Authorization', 'Bearer ' + token)
+  if (version) headers.set('If-Match', '"' + version + '"')
   if (csrf) headers.set('X-CSRFToken', csrf)
   try {
     const response = await fetch(url, {
@@ -37,6 +38,8 @@ export async function request(endpoint, { method = 'GET', body, token, csrf, sig
       const detail = typeof payload?.detail === 'string' ? payload.detail : fields || undefined
       const failure = new Error(detail ?? messages[response.status] ?? 'The backend could not complete the request (HTTP ' + response.status + ').')
       failure.status = response.status
+      if (fields) failure.fields = Object.fromEntries(Object.entries(payload)
+        .filter(([, errors]) => Array.isArray(errors)).map(([key, errors]) => [key, errors.join(' ')]))
       throw failure
     }
     if (response.status === 204) return null

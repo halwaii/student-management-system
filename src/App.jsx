@@ -9,7 +9,8 @@ import { modules } from './data/modules'
 import { useRecords } from './hooks/useRecords'
 import Management from './pages/Management'
 import { personalWorkspace } from './config/api'
-import { campusModules } from './data/campusModules'
+import { useCampusQuery } from './hooks/useCampusQuery'
+const LiveDashboard = lazy(() => import('./pages/LiveDashboard'))
 import { getUser, subscribe } from './services/authSession'
 
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -17,8 +18,20 @@ const Landing = lazy(() => import('./pages/Landing'))
 const Login = lazy(() => import('./pages/Login'))
 const Account = lazy(() => import('./pages/Account'))
 
-function Workspace() {
-  const { records, loading, error, retry, save, remove } = useRecords()
+function DemoWorkspace() {
+  const store = useRecords()
+  return <Workspace store={store} />
+}
+
+function LiveWorkspace() {
+  const [revision, setRevision] = useState(0)
+  const summary = useCampusQuery('/dashboard/', revision)
+  const refreshSummary = () => setRevision(n => n + 1)
+  return <Workspace store={{ records: { examinations: summary.data?.examinations ?? [] }, summary, refreshSummary }} />
+}
+
+function Workspace({ store }) {
+  const { records, loading, error, retry, save, remove, summary, refreshSummary } = store
   const [toast, setToast] = useState(null)
   const reduced = useReducedMotion()
 
@@ -37,7 +50,7 @@ function Workspace() {
     : error && <PageState role="alert" title="Records could not load" description={error}><button className="button button-primary" type="button" onClick={retry}>Try again</button></PageState>
 
   return <>
-    <Layout records={records} context={{ records, state, save, remove, notify }} />
+    <Layout records={records} context={{ records, state, save, remove, notify, summary, refreshSummary }} />
     <div className="toast-region" aria-live="polite">
       <AnimatePresence initial={false}>
         {toast && <motion.div className="toast" initial={{ opacity: 0, y: reduced ? 0 : 12 }}
@@ -55,23 +68,16 @@ function WorkspacePage({ moduleKey }) {
   if (state) return state
   if (moduleKey) return <Management key={moduleKey} moduleKey={moduleKey} {...context} />
   if (!personalWorkspace) return <Dashboard records={context.records} />
-  return <section className="page">
-    <div className="page-heading"><h1>Campus records</h1></div>
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {Object.entries(campusModules).map(([key, config]) => <Link key={key} to={'/' + key} className="panel p-4">
-        <h2 className="font-semibold">{config.title}</h2><p>{context.records[key].length} records</p>
-      </Link>)}
-    </div>
-  </section>
+  return <LiveDashboard summary={context.summary} retry={context.refreshSummary} />
 }
 
 function WorkspaceGate() {
   const user = useSyncExternalStore(subscribe, getUser)
   const { pathname, search } = useLocation()
-  if (!personalWorkspace) return <Workspace />
+  if (!personalWorkspace) return <DemoWorkspace />
   if (!user) return <Navigate to="/login" state={{ returnTo: pathname + search }} replace />
   if (!user.is_staff) return <Navigate to="/account" replace />
-  return <Workspace />
+  return <LiveWorkspace />
 }
 
 export default function App() {

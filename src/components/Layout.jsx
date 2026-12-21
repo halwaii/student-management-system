@@ -7,7 +7,7 @@ import Brand from './Brand'
 import CommandPalette from './CommandPalette'
 import { ThemeSelector } from './Theme'
 import { personalWorkspace } from '../config/api'
-import { signOut } from '../services/authSession'
+import { getUser, signOut } from '../services/authSession'
 
 const pages = [
   ...navigation.flatMap(({ title, links }) => links.map((link) => ({ ...link, group: title }))),
@@ -36,6 +36,8 @@ export default function Layout({ records, context }) {
   const commandOrigin = useRef(null)
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const profile = personalWorkspace ? getUser() : null
+  const role = profile?.is_superuser ? 'Superadmin' : 'Administrator'
   const current = pages.find(({ path }) => path === pathname)
   const exams = upcomingExams(personalWorkspace ? {
     ...records,
@@ -180,10 +182,10 @@ export default function Layout({ records, context }) {
           </div>
           <div className="tool-anchor">
             <button type="button" className="profile-button" aria-label="Admin profile" aria-expanded={popover === 'profile'} onClick={() => setPopover(popover === 'profile' ? '' : 'profile')}>
-              <span className="profile-avatar">AD</span><span className="profile-name"><strong>Admin</strong><small>Administrator</small></span><ChevronDown size={14} className="profile-chevron" />
+              <span className="profile-avatar">AD</span><span className="profile-name"><strong>{profile?.name || 'Admin'}</strong><small>{role}</small></span><ChevronDown size={14} className="profile-chevron" />
             </button>
             {popover === 'profile' && <section className="popover profile-card" aria-label="Admin profile">
-              <h2>Admin profile</h2><p>Workspace role <strong>Administrator</strong></p>
+              <h2>Admin profile</h2><p>Workspace role <strong>{role}</strong></p>
               <Link to="/" onClick={closeNavigation} className="notification-row"><Globe2 size={16} /> CampusDesk home <ArrowUpRight size={14} /></Link>
               {personalWorkspace && <button className="button button-secondary" disabled={signingOut} onClick={async () => {
                 setSigningOut(true)

@@ -23,7 +23,7 @@ The examples use `http://localhost:8001` locally. Use the production API's HTTPS
    ```json
    {
      "access": "ACCESS_TOKEN",
-     "user": { "id": 1, "name": "Example Student", "email": "student@example.test" }
+     "user": { "id": 1, "name": "Example Student", "email": "student@example.test", "is_staff": false, "is_superuser": false }
    }
    ```
 
@@ -51,6 +51,17 @@ The examples use `http://localhost:8001` locally. Use the production API's HTTPS
 
 ## Campus management API
 
-The React management workspace uses a staff access JWT for `GET /api/records`, `POST /api/records/{module}`, and `PATCH` or `DELETE /api/records/{module}/{id}`. All successful operations return the current `{"records":{...}}` snapshot. Record IDs are strings in JSON and use the integer primary key in MySQL. The editable fields are defined in [campus_fields.json](backend/myproject/accounts/campus_fields.json). Empty optional fields are returned as empty strings. Missing related records produce a validation error. Duplicate values and dependency conflicts return HTTP 409. The dashboard shows the demo data when seed mode is enabled.
+Staff and superusers use these routes with a bearer access token. Django admin uses its own session and model permissions. Students use the read-only personal endpoint above.
 
-The Django admin at `/admin/` continues to use Django session login. [Earlier workspace API proposal](API_ENDPOINTS.md)
+| Method | Path | Response |
+| --- | --- | --- |
+| GET | /api/dashboard/ | Counts per module, attendance, unpaid amount, monthly enrollments, weekly attendance and upcoming exams |
+| GET | /api/records/{module} | Object with results, count, page and page_size |
+| POST | /api/records/{module} | 201 with the saved row |
+| GET | /api/records/{module}/{id} | Saved row with id and version |
+| PATCH | /api/records/{module}/{id} | 200 with the updated row |
+| DELETE | /api/records/{module}/{id} | 204 |
+
+Use the keys and input fields in [campus_fields.json](backend/myproject/accounts/campus_fields.json). List results are ordered by descending ID. Pass `q` for literal substring search across displayed values and related names, `page` and `page_size` (maximum 100), and field keys for exact filters. Each list row includes related display labels. IDs are strings. Optional null fields display as empty strings.
+
+For PATCH and DELETE, send the version obtained when opening the record in a quoted `If-Match` header, for example `If-Match: "VERSION"`. A missing version returns 428. A stale version returns 412. Read the current record before retrying. Foreign-key deletion conflicts return 409. Serializer validation returns 400 with field errors. Successful writes affect one record and MySQL generates IDs.

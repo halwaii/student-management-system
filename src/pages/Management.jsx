@@ -10,6 +10,10 @@ import { personalWorkspace } from '../config/api'
 import { moduleInsights } from '../data/moduleInsights'
 import { cellText, dateKey, initials } from '../utils/records'
 
+import RelationSelect from '../components/RelationSelect'
+import { useCampusQuery } from '../hooks/useCampusQuery'
+import { authenticatedRequest } from '../services/authSession'
+
 const pageSize = 10
 const recordTitles = { attendance: 'Attendance records', enrollment: 'All enrollments', fees: 'Fee records', library: 'Book catalogue' }
 
@@ -48,7 +52,7 @@ function Pagination({ current, pages, onChange }) {
 }
 
 function RecordCell({ field, row, records, scheduled }) {
-  const value = cellText(field, row[field.key], records)
+  const value = row.labels?.[field.key] ?? cellText(field, row[field.key], records)
   if (field.initials || field.source === 'students') return <span className="table-person">{value !== '—' && <span className="initials" aria-hidden="true">{initials(value)}</span>}{value}</span>
   if (['status', 'availability'].includes(field.key)) return <Badge value={value} />
   if (['departmentId', 'courseId', 'category'].includes(field.key)) return <Badge value={value} tone="category" categoryIndex={records[field.source]?.findIndex(({ id }) => id === row[field.key])} />
@@ -57,9 +61,8 @@ function RecordCell({ field, row, records, scheduled }) {
   return value
 }
 
-export default function Management({ moduleKey, records, save, remove, notify }) {
+export default function Management({ moduleKey, records, save, remove, notify, refreshSummary }) {
   const config = (personalWorkspace ? campusModules : modules)[moduleKey]
-  const rows = records[moduleKey]
   const [tone, family, summarize] = moduleInsights[moduleKey]
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
@@ -69,21 +72,42 @@ export default function Management({ moduleKey, records, save, remove, notify })
   const addButton = useRef(null)
   const dialogOrigin = useRef(null)
 
+  const [revision, setRevision] = useState(0)
+  const endpoint = '/records/' + moduleKey
+  const remote = useCampusQuery(personalWorkspace ? endpoint + '?' + new URLSearchParams({
+    page, q: query, ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)),
+  }) : null, revision)
+  const rows = personalWorkspace ? remote.data?.results ?? [] : records[moduleKey]
+  async function write(method, body) {
+    const item = dialog?.record
+    try {
+      await authenticatedRequest(endpoint + (item ? '/' + item.id : ''), { method, body, version: item?.version })
+      refreshSummary()
+      setRevision(n => n + 1)
+      return ''
+    } catch (error) {
+      if (error.status === 412 || error.status === 404) setRevision(n => n + 1)
+      return method !== 'DELETE' && error.fields ? error : error.message
+    }
+  }
+
   const filterOptions = config.filters.map((key) => {
     const field = config.columns.find((column) => column.key === key)
+    if (personalWorkspace) return { field }
     const values = [...new Set(rows.map((row) => row[key]))]
     return { field, options: values.map((value) => ({ value: String(value), label: cellText(field, value, records) }))
       .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })) }
   })
   const searchTerm = query.trim().toLowerCase()
-  const matches = rows.filter((row) =>
+  const matches = personalWorkspace ? rows : rows.filter((row) =>
     config.columns.some((field) => cellText(field, row[field.key], records).toLowerCase().includes(searchTerm)) &&
     Object.entries(filters).every(([key, value]) => !value || String(row[key]) === value),
   )
-  const pages = Math.ceil(matches.length / pageSize) || 1
+  const count = personalWorkspace ? remote.data?.count ?? 0 : matches.length
+  const pages = Math.ceil(count / pageSize) || 1
   const currentPage = Math.min(page, pages)
   const offset = (currentPage - 1) * pageSize
-  const visible = matches.slice(offset, offset + pageSize)
+  const visible = personalWorkspace ? rows : matches.slice(offset, offset + pageSize)
   const filtered = Boolean(query) || Object.values(filters).some(Boolean)
   const today = dateKey()
 
@@ -107,7 +131,7 @@ export default function Management({ moduleKey, records, save, remove, notify })
   }
 
   async function onSave(values, id) {
-    const error = await save(moduleKey, values, id)
+    const error = personalWorkspace ? await write(id ? 'PATCH' : 'POST', values) : await save(moduleKey, values, id)
     if (error) return error
     if (!id) {
       setFilters({})
@@ -118,7 +142,7 @@ export default function Management({ moduleKey, records, save, remove, notify })
   }
 
   async function onDelete(id) {
-    const error = await remove(moduleKey, id)
+    const error = personalWorkspace ? await write('DELETE') : await remove(moduleKey, id)
     if (error) return error
     notify(config.singular[0].toUpperCase() + config.singular.slice(1) + ' deleted.')
     return ''
@@ -130,15 +154,17 @@ export default function Management({ moduleKey, records, save, remove, notify })
       <button ref={addButton} type="button" className="button button-primary" onClick={(event) => openDialog(event, { type: 'add' })}><Plus size={17} /> Add {config.singular}</button>
     </header>
     <dl className="module-stats" aria-label={config.title + ' summary'}>
-      {(personalWorkspace ? [['Records', rows.length]] : summarize(rows, records)).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{typeof value === 'number' ? <AnimatedNumber value={value} /> : value}</dd></div>)}
+      {(personalWorkspace ? [['Matching records', count]] : summarize(rows, records)).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{typeof value === 'number' ? <AnimatedNumber value={value} /> : value}</dd></div>)}
     </dl>
     <section className="panel table-panel" aria-label={config.title + ' records'}>
-      <div className="table-heading"><h2>{(!personalWorkspace && recordTitles[moduleKey]) || 'All ' + config.title.toLowerCase()}</h2><span className="count-pill">{rows.length}</span></div>
+      <div className="table-heading"><h2>{(!personalWorkspace && recordTitles[moduleKey]) || 'All ' + config.title.toLowerCase()}</h2><span className="count-pill">{personalWorkspace ? count : rows.length}</span></div>
       <div className="table-toolbar">
         <label className="table-search"><Search size={17} /><input aria-label={'Search ' + config.title.toLowerCase()} placeholder={'Search ' + config.title.toLowerCase() + '…'}
           value={query} onChange={(event) => updateQuery(event.target.value)} /></label>
         <div className="table-filters"><Filter size={16} className="filter-icon" aria-hidden="true" />
-          {filterOptions.map(({ field, options }) => <select key={field.key} aria-label={'Filter by ' + field.label.toLowerCase()} value={filters[field.key] ?? ''}
+          {filterOptions.map(({ field, options }) => personalWorkspace ? <RelationSelect key={field.key} field={field}
+            aria-label={'Filter by ' + field.label.toLowerCase()} value={filters[field.key] ?? ''}
+            onChange={event => { setFilters({ ...filters, [field.key]: event.target.value }); setPage(1) }} /> : <select key={field.key} aria-label={'Filter by ' + field.label.toLowerCase()} value={filters[field.key] ?? ''}
             onChange={(event) => { setFilters({ ...filters, [field.key]: event.target.value }); setPage(1) }}>
             <option value="">{field.heading ?? field.label}</option>
             {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
@@ -159,12 +185,15 @@ export default function Management({ moduleKey, records, save, remove, notify })
                 <button className="icon-button delete-button" type="button" title="Delete record" aria-label={'Delete ' + (row.name ?? config.singular)} onClick={(event) => openDialog(event, { type: 'delete', record: row })}><Trash2 size={16} /></button>
               </div></td>
             </tr>)}
-            {!visible.length && <tr><td colSpan={config.columns.length + 1}><div className="empty-state"><SearchX size={27} /><strong>{filtered ? 'No matching records' : 'No records yet'}</strong><p>{filtered ? 'Try another search or clear your filters.' : 'Use the add button to create your first record.'}</p></div></td></tr>}
+            {personalWorkspace && !remote.data && <tr><td colSpan={config.columns.length + 1}>
+              {remote.error ? <div role="alert">{remote.error} <button onClick={() => setRevision(n => n + 1)}>Retry</button></div> : <p role="status">Loading records…</p>}
+            </td></tr>}
+            {(!personalWorkspace || remote.data) && !visible.length && <tr><td colSpan={config.columns.length + 1}><div className="empty-state"><SearchX size={27} /><strong>{filtered ? 'No matching records' : 'No records yet'}</strong><p>{filtered ? 'Try another search or clear your filters.' : 'Use the add button to create your first record.'}</p></div></td></tr>}
           </tbody>
         </table>
       </RecordTable>
       <footer className="table-footer">
-        <p role="status">{matches.length ? 'Showing ' + (offset + 1) + '–' + (offset + visible.length) + ' of ' + matches.length : 'Showing 0 records'}</p>
+        <p role="status">{count ? 'Showing ' + (offset + 1) + '–' + (offset + visible.length) + ' of ' + count : 'Showing 0 records'}</p>
         <Pagination current={currentPage} pages={pages} onChange={setPage} />
       </footer>
     </section>

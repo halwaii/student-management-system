@@ -9,7 +9,7 @@
    SOURCE C:/path/to/project/schema.sql
    ```
 
-3. Create a dedicated application account through your provider or database administrator. Give it read access to the campus tables and access to Django's own tables for user, permission and session operations. Use a migration account with privileges to create the Django tables and reference `student.student_id` during migration. Use verified TLS for remote connections. Set `DB_SSL_CA` to the CA certificate file supplied by the provider and use the hostname covered by the certificate.
+3. Create a dedicated application account through your provider or database administrator. Give the runtime account SELECT, INSERT, UPDATE and DELETE on the twelve managed campus tables and the Django-owned tables used by authentication and administration. Keep CREATE, ALTER, INDEX and REFERENCES privileges with the schema/migration account. For a fresh schema the migration account also needs to create the campus and Django tables, indexes, and foreign keys, alter existing campus keys, and update migration metadata. Use verified TLS for remote connections. Set `DB_SSL_CA` to the CA certificate file supplied by the provider and use the hostname covered by the certificate.
 4. Create and activate a virtual environment if needed. From the repository root, install the [backend requirements](backend/requirements.txt).
 
    ```powershell
@@ -48,6 +48,8 @@
 `schema.sql` has no application account, Google identity or student-to-login mapping. The initial accounts migration adds the three app-owned tables above. Django's standard migrations create its normal supporting tables if they are missing. The migration leaves the campus tables, keys and constraints in place. Models project only the campus columns used by the personal endpoint. The other campus tables remain under the supplied SQL schema.
 
 With seed data disabled and `VITE_RECORDS_MODE=personal`, Django staff can manage the twelve campus modules. Students see the profile, enrollment and attendance for their assigned Student Access record. The admin forms use the actual database fields, including application dates for enrollment, payment amounts and paid status for fees, and loan dates for library records. They leave campus columns outside the forms untouched. Assignment and Hostel have no management screen.
+
+Migration `0004_generated_ids` preserves existing integer keys and references while enabling MySQL AUTO_INCREMENT. Run it during a maintenance window with a tested backup.
 
 Migrations `0002_enrollment_semester` and `0003_fee_student_reference` add the nullable columns when missing on MySQL. The fee migration adds a student reference when it creates that column. Existing fees stay unlinked until assigned by staff. On installations where enrollment also requires a department, the API derives it from the selected student. Deletes that would break dependencies return HTTP 409. [API documentation](API_DOCUMENTATION.md)
 

@@ -1,5 +1,8 @@
 # CampusDesk API gap report
 
+> Historical design document. For the implemented endpoints and payloads, see [the current API contract](API_DOCUMENTATION.md).
+
+
 **Scope:** Static frontend inspection, existing client tests and the supplied SMS SQL DDL. No backend source or deployed API URL was provided. "Wired" means a method and path exist in frontend code. No server implementation or availability is asserted.
 
 | Finding | Current behavior | Suggested correction or decision |

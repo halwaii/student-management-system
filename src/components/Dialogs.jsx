@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { CircleAlert, Pencil, Plus, Trash2, TriangleAlert, X } from 'lucide-react'
 import { dateKey, planDeletion } from '../utils/records'
 
+import RelationSelect from './RelationSelect'
+
 function Dialog({ title, description, onClose, icon: Icon, danger = false, pending = false, children }) {
   const ref = useRef(null)
   const [closing, setClosing] = useState(false)
@@ -45,7 +47,7 @@ function FormError({ message }) {
 
 export function RecordDialog({ config, records, record, onClose, onSave }) {
   const [draft, setDraft] = useState(() => Object.fromEntries(config.fields.map((field) => [
-    field.key, record?.[field.key] ?? (field.type === 'date' ? dateKey() : ''),
+    field.key, record?.[field.key] ?? (field.type === 'date' && !field.optional ? dateKey() : ''),
   ])))
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
@@ -61,7 +63,12 @@ export function RecordDialog({ config, records, record, onClose, onSave }) {
     if (pending) return
     setPending(true)
     const failure = await onSave(values, record?.id)
-    if (failure) {
+    if (failure?.fields) {
+      setFieldErrors(failure.fields)
+      const first = config.fields.find(field => failure.fields[field.key])
+      if (first) form.elements.namedItem(first.key)?.focus()
+      else setError(failure.message)
+    } else if (failure) {
       const invalid = failure === 'Paid amount cannot exceed total fees.' ? 'paid'
         : config.fields.find(({ label }) => failure === label + ' already exists.' || failure === 'Enter a value for ' + label.toLowerCase() + '.')?.key
       if (invalid) {
@@ -77,7 +84,7 @@ export function RecordDialog({ config, records, record, onClose, onSave }) {
       {({ dismiss, finish, closing }) => <form onSubmit={(event) => submit(event, finish)}>
         <div className="form-fields">
           {config.fields.map((field, index) => {
-            const options = field.source
+            const options = field.source && !config.native
               ? records[field.source].map((row) => ({ value: row.id, label: field.source === 'students' ? row.name + ' · ' + (row.studentId ?? row.id) : row.name }))
               : field.choices?.map((item) => ({ value: item, label: item }))
             const inputProps = {
@@ -99,7 +106,7 @@ export function RecordDialog({ config, records, record, onClose, onSave }) {
             return (
               <div className={field.type === 'textarea' ? 'form-field full-width' : 'form-field'} key={field.key}>
                 <label htmlFor={inputProps.id}>{field.label}{field.optional && <small>Optional</small>}</label>
-                {options ? (
+                {config.native && field.source ? <RelationSelect field={field} selectedLabel={record?.labels?.[field.key]} {...inputProps} /> : options ? (
                   <select {...inputProps}>
                     <option value="">{field.optional ? 'None' : 'Select ' + field.label.toLowerCase()}</option>
                     {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}

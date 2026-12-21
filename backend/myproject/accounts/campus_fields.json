@@ -13,7 +13,7 @@
     ["hod_name","Head of department","text",50,true]
   ]],
   "courses": ["COURSE", "course_id", [
-    ["course_Name","Course name","text",200,true],
+    ["course_Name","Course name","text",10],
     ["COURSE_CODE","Course code","text",20],
     ["INSTRUCTOR_NAME","Instructor","text",50],
     ["FEES","Fees","number",0,true]
@@ -42,7 +42,7 @@
     ["COURSE_NAME","Course name","text",50]
   ]],
   "enrollment": ["enrollment", "enrollment_id", [
-    ["student_id","Student","students",0,true],
+    ["student_id","Student","students"],
     ["course_id","Course","courses"],
     ["applying_date","Application date","date",0,true],
     ["semester","Semester","number",0,true],

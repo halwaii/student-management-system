@@ -10,7 +10,7 @@ const monthDay = new Intl.DateTimeFormat('en-IN', { day: '2-digit' })
 const monthName = new Intl.DateTimeFormat('en-IN', { month: 'short' })
 const percent = (value) => value.toFixed(1) + '%'
 
-function MetricCard({ title, value, caption, icon: Icon, tone, to, format, progress }) {
+export function MetricCard({ title, value, caption, icon: Icon, tone, to, format, progress }) {
   return <Link to={to} className={'panel metric-card metric-' + tone}>
     <span className="metric-top"><span className="metric-icon"><Icon size={20} strokeWidth={1.8} aria-hidden="true" /></span><ArrowUpRight className="metric-arrow" size={15} aria-hidden="true" /></span>
     <span className="metric-label">{title}</span>
@@ -24,7 +24,7 @@ function PanelHeader({ title, description, children }) {
   return <div className="panel-heading"><div><h2>{title}</h2><p>{description}</p></div>{children}</div>
 }
 
-function ChartPanel({ title, description, data, attendance }) {
+export function ChartPanel({ title, description, data, attendance }) {
   return <section className="panel chart-panel">
     <PanelHeader title={title} description={description}>
       <span className="chart-legend"><i aria-hidden="true" />{attendance ? 'Present' : 'Enrollments'}{attendance && <><i className="legend-absent" aria-hidden="true" />Absent</>}</span>

@@ -1,5 +1,8 @@
 # CampusDesk database-to-API mapping
 
+> Historical design document. For the implemented endpoints and payloads, see [the current API contract](API_DOCUMENTATION.md).
+
+
 This static review uses the supplied [SMS database schema](schema.sql). Physical identifiers below preserve the supplied casing. The [frontend contract](API_ENDPOINTS.md) uses logical JSON resources.
 
 ## Verified structure

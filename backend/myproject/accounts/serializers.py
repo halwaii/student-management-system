@@ -15,5 +15,5 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = get_user_model()
-        fields = ['id', 'name', 'email', 'is_staff']
+        fields = ['id', 'name', 'email', 'is_staff', 'is_superuser']
         read_only_fields = fields

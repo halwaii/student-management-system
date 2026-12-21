@@ -209,3 +209,38 @@ class MyRecordsView(PrivateView):
                  'date': row['attendance_date'], 'status': row['status']} for row in attendance
             ],
         })
+
+
+class DashboardView(PrivateView):
+    permission_classes = [IsAdminUser]
+
+    def get(self, request):
+        from .campus import MODULES, quote
+
+        with connection.cursor() as cursor:
+            counts = {}
+            for module, (table, _, _) in MODULES.items():
+                cursor.execute('SELECT COUNT(*) FROM ' + quote(table))
+                counts[module] = cursor.fetchone()[0]
+            cursor.execute('SELECT COALESCE(SUM(IF(fees_paid=0,amount,0)),0), '
+                           'COALESCE(SUM(IF(fees_paid=1,amount,0)),0) FROM fees')
+            pending, paid = map(int, cursor.fetchone())
+            cursor.execute('SELECT s.student_id, s.name, d.dept_name FROM student s '
+                           'JOIN DEPARTMENT d ON d.dept_id=s.dept_id ORDER BY s.student_id DESC LIMIT 4')
+            students = [dict(id=str(pk), name=name, department=dept) for pk, name, dept in cursor.fetchall()]
+            cursor.execute("SELECT COUNT(*) FROM Attendance WHERE status = 'Present'")
+            present = cursor.fetchone()[0]
+            cursor.execute('SELECT exam_id, exam_name, exam_date FROM Examination WHERE exam_date >= CURRENT_DATE '
+                           'ORDER BY exam_date, exam_id LIMIT 4')
+            exams = [dict(id=str(pk), name=name, exam_date=day) for pk, name, day in cursor.fetchall()]
+            cursor.execute("SELECT EXTRACT(YEAR_MONTH FROM applying_date), COUNT(*) FROM enrollment "
+                           "WHERE applying_date BETWEEN DATE_FORMAT(CURRENT_DATE - INTERVAL 5 MONTH, '%%Y-%%m-01') "
+                           "AND CURRENT_DATE GROUP BY 1 ORDER BY 1", [])
+            months = [dict(name=f'{month // 100}-{month % 100:02}', Students=count) for month, count in cursor.fetchall()]
+            cursor.execute("SELECT FLOOR(DATEDIFF(CURRENT_DATE, attendance_date)/7), SUM(status='Present'), "
+                           "SUM(status='Absent') FROM Attendance WHERE attendance_date BETWEEN "
+                           "CURRENT_DATE - INTERVAL 27 DAY AND CURRENT_DATE GROUP BY 1 ORDER BY 1 DESC")
+            weeks = [dict(name=f'Week {4-int(week)}', Present=int(p or 0), Absent=int(a or 0))
+                     for week, p, a in cursor.fetchall()]
+        return Response(dict(counts=counts, present=present, pendingFees=pending, paidFees=paid, latestStudents=students,
+                             examinations=exams, months=months, weeks=weeks))

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": { "builder": "DOCKERFILE", "dockerfilePath": "Dockerfile" },
+  "deploy": {
+    "preDeployCommand": "sh -ec 'python manage.py init_campus && python manage.py migrate --noinput'",
+    "healthcheckPath": "/api/health/",
+    "healthcheckTimeout": 90
+  }
+}

@@ -4,7 +4,7 @@ import { modules } from './modules'
 export const campusModules = Object.fromEntries(Object.entries(definitions).map(([key, [, , specs]]) => {
   const definition = modules[key]
   const fields = specs.map(([key, label, kind, maxLength, optional]) => ({
-    key, label, optional, maxLength: maxLength || undefined,
+    key, label, optional, min: ({ age: 18, FEES: 1, CAPACITY: 1, FLOOR_NUMBER: 0, total_lectures: 0 })[key], maxLength: maxLength || undefined,
     type: ['date', 'number', 'email'].includes(kind) ? kind : undefined,
     choices: Array.isArray(kind) ? kind : kind === 'boolean' ? ['true', 'false'] : undefined,
     source: Object.hasOwn(definitions, kind) ? kind : undefined,

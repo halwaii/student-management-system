@@ -1,5 +1,8 @@
 # CampusDesk API endpoint inventory
 
+> Historical design document. For the implemented endpoints and payloads, see [the current API contract](API_DOCUMENTATION.md).
+
+
 **Status:** The compatibility contract below is observed in the frontend. The versioned DRF catalog is a proposal reconciled against the supplied SMS schema, with blocking field and workflow mismatches. The two contracts differ in URL and response shape. No server has been verified.
 
 ## Existing frontend compatibility contract

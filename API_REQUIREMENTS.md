@@ -1,5 +1,8 @@
 # CampusDesk API requirements
 
+> Historical design document. For the implemented endpoints and payloads, see [the current API contract](API_DOCUMENTATION.md).
+
+
 **Status:** Frontend and supplied SMS DDL audited. Several workflows cannot round-trip through the physical schema as written. See [schema mapping](API_SCHEMA_MAPPING.md), [endpoint inventory](API_ENDPOINTS.md), and [gap report](API_GAP_REPORT.md).
 
 ## Route and component coverage

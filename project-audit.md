@@ -1,5 +1,8 @@
 # Campus Desk project audit
 
+> Historical design document. For the implemented endpoints and payloads, see [the current API contract](API_DOCUMENTATION.md).
+
+
 ## Starting point
 
 The existing project was a JavaScript/JSX React SPA with HTML, CSS and JSON configuration. The npm lockfile resolved React and React DOM 19.3.1, Vite 7.3.8, Vite React plugin 5.2.0, React Router DOM 7.18.7, Tailwind CSS and its Vite plugin 4.3.5, Lucide React 0.468.0, and Recharts 3.11.3. The workstation originally used Node 26.15.0 and npm 11.21.3. Vite requires Node 20.19+ or 22.12+ on those release lines. Deployment now targets Node 24.x with npm 10 or later.
