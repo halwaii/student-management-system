@@ -128,7 +128,7 @@ CREATE TABLE Result (
   Grade VARCHAR(200)
 );
 
-CREATE TABLE Library (
+CREATE TABLE `Library` (
   issue_id INT PRIMARY KEY,
   student_id INT NOT NULL,
   FOREIGN KEY (student_id) REFERENCES student(student_id),
