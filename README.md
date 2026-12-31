@@ -1,6 +1,8 @@
 # CampusDesk
 
-**[Live Demo — student-management-system-virid-psi.vercel.app](https://student-management-system-virid-psi.vercel.app/)**
+**[Live Demo — CampusDesk](https://student-management-system-virid-psi.vercel.app/)** · **[AWS Backend — Health Check](https://65.2.74.143/api/health/)**
+
+**API base URL:** `https://65.2.74.143/api` · **[Frontend API proxy health check](https://student-management-system-virid-psi.vercel.app/api/health/)**
 
 A full-stack student management system for managing campus records in one place. CampusDesk combines a React frontend, a Django REST API, and a persistent MySQL database, with Google sign-in and role-based access.
 
@@ -40,7 +42,7 @@ The public landing page contains product previews. These are not production camp
 | Backend | Python 3.12, Django 5.2, Django REST Framework |
 | Database | MySQL, mysqlclient |
 | Authentication | Google Identity Services, Simple JWT, Django permissions |
-| Deployment | Vercel, Railway, Docker, Gunicorn, WhiteNoise |
+| Deployment | Vercel, AWS EC2 (Ubuntu 24.04), Nginx, Gunicorn (systemd), WhiteNoise, Let's Encrypt |
 
 ## Architecture
 
@@ -51,10 +53,11 @@ flowchart TD
     U["Student / Staff"] --> F["React + Vite · Vercel"]
     F <-->|"Google sign-in"| G["Google Identity Services"]
     F <-->|"HTTPS /api/*"| P["Vercel rewrite proxy"]
-    subgraph Railway
-        B["Gunicorn · Django REST API"] <-->|"MySQL queries"| D[("MySQL · persistent storage")]
+    subgraph AWS["AWS EC2 · Mumbai"]
+        N["Nginx · TLS reverse proxy"] <-->|"Local HTTP"| B["Gunicorn · Django REST API"]
+        B <-->|"MySQL queries"| D[("MySQL · EBS storage")]
     end
-    P <-->|"HTTPS"| B
+    P <-->|"HTTPS"| N
     G -.->|"ID token verification keys"| B
 ```
 
@@ -192,16 +195,28 @@ See the [API contract](API_DOCUMENTATION.md) for all endpoints, request formats,
 
 ## Deployment
 
-The live application uses Vercel for the frontend and Railway for the Dockerized Django service and persistent MySQL database.
+The live frontend is hosted on Vercel. The Django backend and MySQL database run on a single AWS EC2 instance in Mumbai (ap-south-1).
 
-1. **Railway:** provision MySQL and the API service from the repository root, configure database references and private backend environment variables, and initialize the schema with the pre-deploy commands in [railway.json](railway.json).
-2. **Vercel:** deploy Vite from the repository root using Node 24.x, `npm run build`, and output directory `dist`. Set live-mode variables and the public Google client ID. Use the frontend HTTPS origin followed by `/api` as `VITE_API_BASE_URL` for the same-origin proxy in [vercel.json](vercel.json).
-3. **Google:** register the exact production frontend origin as an authorized JavaScript origin. Use the same public client ID on both services.
-4. **Verify:** test sign-in, session refresh, logout, staff CRUD, and the isolation of student records.
+| Service | Configuration |
+| --- | --- |
+| EC2 | Ubuntu Server 24.04 LTS, t3.small, 20 GiB gp3 EBS |
+| Application server | Gunicorn managed by systemd, bound to localhost:8000 |
+| Reverse proxy | Nginx, HTTPS with a Let's Encrypt IP-address certificate |
+| Database | MySQL on the same instance, not exposed publicly |
+| Live backend | [https://65.2.74.143/api/health/](https://65.2.74.143/api/health/) |
+| Frontend | [CampusDesk on Vercel](https://student-management-system-virid-psi.vercel.app/) |
 
-If deploying to your own Railway service, update the rewrite destination in `vercel.json` to your own API host. The [deployment guide](deployment.md) also describes an alternative using same-site custom domains. See [.env.production.example](.env.production.example) for variable names; adapt its example URLs to the chosen deployment.
+1. **EC2:** install Python, Git, MySQL and Nginx; clone the repository and install `backend/requirements.txt` in a virtual environment. Configure an ignored root `.env`, then run `python manage.py init_campus`, `python manage.py migrate`, and `python manage.py collectstatic --noinput` from `backend/myproject`.
+2. **Production services:** run Gunicorn under systemd and configure Nginx to terminate HTTPS and forward requests to localhost. Restrict SSH to trusted IPs; expose only HTTP and HTTPS publicly. Keep Certbot renewal and the Nginx reload hook enabled.
+3. **Vercel:** deploy Vite from the repository root using Node 24.x, `npm run build`, and output directory `dist`. Set live-mode variables and the public Google client ID. Use the frontend HTTPS origin followed by `/api` as `VITE_API_BASE_URL` for the same-origin proxy in [vercel.json](vercel.json).
+4. **Google:** register the exact production frontend origin as an authorized JavaScript origin. Use the same public client ID in Django and Vercel.
+5. **Verify:** test the API health endpoint, Google sign-in, staff CRUD, session refresh, logout, and student-record isolation.
 
-Keep Django secrets and database credentials in backend hosting variables, not in Git or Vite variables. Back up any existing database before migrations. Public sign-in is not a grant of administrative access.
+The EC2 public IPv4 address may change after a stop/start. Update the TLS certificate, allowed hosts, Nginx configuration, Vercel rewrite and documented links if the address changes. The IP certificate is short-lived and must renew automatically.
+
+See [.env.production.example](.env.production.example) for environment variable names and [deployment.md](deployment.md) for the previous Railway deployment workflow. Railway is no longer the live backend and its deployment files remain for reference.
+
+Keep Django secrets, SSH keys and database credentials out of Git and frontend variables. Back up the database before migrations or instance termination. Public sign-in does not grant administrative access.
 
 ## Repository structure
 
@@ -243,4 +258,4 @@ The portable backend suite uses SQLite and mocks Google's token verification. My
 - [API contract](API_DOCUMENTATION.md)
 - [Google authentication setup](AUTHENTICATION_SETUP.md)
 - [MySQL schema and access management](DATABASE_SETUP.md)
-- [Railway and Vercel deployment](deployment.md)
+- [Legacy Railway and Vercel deployment guide](deployment.md)
